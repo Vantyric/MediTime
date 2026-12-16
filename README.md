@@ -42,3 +42,9 @@ NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=ar
 ```
 
 The output is app/build/outputs/apk/release/app-release.apk. Production signing, device validation and iOS verification are pending.
+
+## iOS test environment
+
+The standalone Release simulator build was exercised locally with Xcode 27.3. Run the iOS simulator workflow manually on GitHub or follow its commands on an isolated simulator. The test uninstalls the app from that simulator before installing a clean copy. Never point the test at an existing user environment. Keep simulator signing enabled for Keychain.
+
+The iOS simulator build is for Apple Silicon Macs. It cannot be installed on a phone. Physical phone checks, production signing and evaluation of alerts under real power restrictions are still pending.

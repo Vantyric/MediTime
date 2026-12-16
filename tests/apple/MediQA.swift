@@ -18,11 +18,10 @@ final class MediQA: XCTestCase {
     tap("Home")
     tap("＋ Add medicine")
     for (index, value) in [(0, "Sample"), (2, "Example"), (6, "00:00,21:00")] {
-      let field = app.textFields.element(boundBy: index)
+      let field = app.textViews.element(boundBy: index)
       if !field.isHittable { app.swipeUp() }
       field.tap()
-      for letter in value { field.typeText(String(letter)) }
-      field.typeText("\n")
+      field.typeText(value + "\n")
       Thread.sleep(forTimeInterval: 0.5)
       XCTAssertEqual(field.value as? String, value)
     }

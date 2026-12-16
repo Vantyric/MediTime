@@ -239,6 +239,8 @@ export default function App() {
           borderRadius: 12,
           textAlign: s.ar ? "right" : "left",
         }}
+        multiline={Platform.OS === "ios" && !secure}
+        submitBehavior="blurAndSubmit"
         defaultValue={x}
         autoCorrect={false}
         autoCapitalize="none"
