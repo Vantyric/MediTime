@@ -552,3 +552,45 @@ test("wrong device key refuses read and rotation even with valid ciphertext", as
     JSON.parse(JSON.stringify(s)),
   );
 });
+import { wallTime, refreshClock } from "../core.ts";
+test("travel uses current system calendar instead of stale process timezone", () => {
+  try {
+    refreshClock("Asia/Dubai");
+    assert.equal(wallTime(d, "21:00"), Date.parse(d + "T17:00Z"));
+    assert.equal(day(new Date(d + "T20:15Z")), "2026-12-17");
+    refreshClock("Asia/Baghdad");
+    assert.equal(wallTime(d, "21:00"), Date.parse(d + "T18:00Z"));
+    assert.equal(day(new Date(d + "T20:15Z")), d);
+    refreshClock("America/New_York");
+    assert.equal(
+      wallTime("2026-07-01", "08:00"),
+      Date.parse("2026-07-01T12:00Z"),
+    );
+    assert.equal(
+      wallTime("2026-12-01", "08:00"),
+      Date.parse("2026-12-01T13:00Z"),
+    );
+  } finally {
+    refreshClock();
+  }
+});
+import { recordManual } from "../core.ts";
+test("as needed has no scheduled or missed doses, logs once and reverses inventory", () => {
+  const x = { ...s, meds: [{ ...m, times: "", asNeeded: true }] };
+  assert.deepEqual(validateSnapshot(x), x);
+  assert.equal(rows(x, d, d, now).length, 0);
+  assert.deepEqual(plan(x, now), []);
+  const y = recordManual(x, m.id, now);
+  const entry = Object.values(y.log)[0];
+  assert.equal(entry.manual, true);
+  assert.equal(y.meds[0].stock, 4);
+  assert.throws(() => recordManual(y, m.id, now));
+  assert.equal(mark(y, entry, 3).meds[0].stock, 5);
+  assert.deepEqual(plan(y, now), []);
+  assert.throws(() => recordManual(x, m.id, Date.parse("2030-02-01")));
+});
+test("legacy zero interval remains readable, new forms refuse it", () => {
+  const old = { ...m, interval: 0 };
+  assert.ok(!valid(old));
+  assert.equal(validateSnapshot({ ...s, meds: [old] }).meds[0].interval, 0);
+});

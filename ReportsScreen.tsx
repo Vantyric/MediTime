@@ -41,13 +41,19 @@ export function ReportsScreen({
   const [from, setFrom] = React.useState(custom?.[0] ?? today),
     [to, setTo] = React.useState(custom?.[1] ?? today),
     [error, setError] = React.useState(false);
-  const taken = data.filter((e) => e.status === 1).length,
-    total = data.filter((e) => e.status).length;
+  const taken = data.filter((e) => !e.manual && e.status === 1).length,
+    total = data.filter((e) => !e.manual && e.status).length;
   let report = [
     s.ar
       ? ["التاريخ", "الوقت", "الدواء", "الجرعة", "الحالة"]
       : ["Date", "Time", "Medicine", "Dose", "Status"],
-    ...data.map((e) => [e.date, e.time, e.name, e.dose, states[e.status]]),
+    ...data.map((e) => [
+      e.date,
+      e.time,
+      e.name,
+      e.dose,
+      states[e.status] + (e.manual ? t(" · يدوي", " · Manual") : ""),
+    ]),
   ];
   return box(
     l(
@@ -69,6 +75,13 @@ export function ReportsScreen({
         "Unmarked doses count as missed after one hour for reporting only. Reports are unencrypted.",
       ),
     ),
+    data.some((e) => e.manual) &&
+      l(
+        t(
+          "التسجيلات اليدوية ضمن العدد وخارج نسبة الالتزام",
+          "Manual records count in totals but not adherence",
+        ),
+      ),
     row(
       ...[0, 1, 7, 30].map((i) =>
         b(

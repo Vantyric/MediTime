@@ -8,6 +8,7 @@ try {
     reducedMotion: "reduce",
   });
   p.setDefaultTimeout(9000);
+  await p.clock.setFixedTime(new Date("2026-12-17T12:00:00"));
   await p.goto("http://127.0.0.1:8157");
   const tap = (name) => p.getByRole("button", { name, exact: true }).click();
   const field = (i, v) => p.getByRole("textbox").nth(i).fill(v);
@@ -62,6 +63,21 @@ try {
   assert.equal(payload.entries[1][2], "تجربة");
   assert.equal(payload.entries[1][4], "Taken");
   assert.equal(payload.entries[1][0], today);
+  await tap("Home");
+  await tap("＋ Add medicine");
+  await field(0, "Optional sample");
+  await field(2, "Example");
+  await field(7, "4");
+  await tap("As needed without reminders");
+  await tap("Save");
+  await p.getByRole("button", { name: "Details", exact: true }).last().click();
+  p.once("dialog", (d) => d.accept());
+  await tap("Log intake now");
+  await p.getByText("Taken · Manual", { exact: true }).waitFor();
+  await tap("Reports");
+  await p.getByText("Adherence · 100%", { exact: true }).waitFor();
+  await p.getByText(/Manual records count/).waitFor();
+  console.log("PASS manual retrospective recording and adherence isolation");
   console.log(
     "PASS offline RTL, reduced-motion setting, senior controls, Arabic digits, report interval and JSON download",
   );

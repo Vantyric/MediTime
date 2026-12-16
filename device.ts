@@ -7,7 +7,7 @@ import * as P from "expo-print";
 import * as S from "expo-sharing";
 import { fromByteArray, toByteArray } from "base64-js";
 import { open, seal } from "./vault";
-import { initial, State, sync, validateSnapshot } from "./core";
+import { initial, State, sync, validateSnapshot, refreshClock } from "./core";
 const file = (name: string) => new File(Paths.document, name);
 import * as Auth from "expo-local-authentication";
 import {
@@ -129,6 +129,7 @@ export function schedule(s: State, ask = false) {
   return pending;
 }
 async function run(s: State, ask = false) {
+  refreshClock();
   if (s.enabled)
     await N.setNotificationChannelAsync("quiet", {
       name: "Silent",

@@ -19,6 +19,7 @@ export type Med = {
   maker?: string;
   interval?: number;
   monthly?: boolean;
+  asNeeded?: boolean;
   archived?: boolean;
   paused?: boolean;
   favorite?: boolean;
@@ -32,6 +33,7 @@ export type Entry = {
   time: string;
   status: number;
   until?: number;
+  manual?: boolean;
   deducted?: boolean;
   amount?: number;
 };
@@ -75,7 +77,68 @@ export const initial: State = {
   enabled: false,
   ready: false,
 };
+// Hermes may keep the old Date offset while Intl already reflects travel.
+// Use platform calendar fields only while the two disagree. Snoozes stay absolute.
+let clock: Intl.DateTimeFormat | undefined;
+const wallCache = new Map<string, number>();
+function localFields(ms: number) {
+  const fields: Record<string, string> = {};
+  for (const { type, value } of clock!.formatToParts(ms)) fields[type] = value;
+  const hour = fields.hour === "24" ? "00" : fields.hour;
+  return (
+    fields.year +
+    "-" +
+    fields.month +
+    "-" +
+    fields.day +
+    "T" +
+    hour +
+    ":" +
+    fields.minute
+  );
+}
+export function refreshClock(zone?: string, now = Date.now()) {
+  wallCache.clear();
+  clock = undefined;
+  try {
+    clock = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    if (!zone && Math.abs(new Date(localFields(now)).getTime() - now) < 60000)
+      clock = undefined;
+  } catch {
+    clock = undefined;
+  }
+}
+export function wallTime(date: string, time: string) {
+  const text = date + "T" + time;
+  if (!clock) return new Date(text).getTime();
+  const hit = wallCache.get(text);
+  if (hit !== undefined) return hit;
+  const target = Date.parse(text + "Z");
+  let ms = target;
+  for (let i = 0; i < 3; i++) {
+    const drift = target - Date.parse(localFields(ms) + "Z");
+    if (!drift) break;
+    ms += drift;
+  }
+  if (wallCache.size < 2048) wallCache.set(text, ms);
+  return ms;
+}
 export function day(d = new Date()) {
+  if (clock && Number.isFinite(d.getTime()))
+    return localFields(d.getTime()).slice(0, 10);
+  return calendarDate(d);
+}
+function calendarDate(d: Date) {
   return [
     d.getFullYear(),
     String(d.getMonth() + 1).padStart(2, "0"),
@@ -85,7 +148,7 @@ export function day(d = new Date()) {
 export function shift(s: string, n: number) {
   let d = new Date(s + "T12:00");
   d.setDate(d.getDate() + n);
-  return day(d);
+  return calendarDate(d);
 }
 export const amountOK = (x: number) =>
   Number.isFinite(x) &&
@@ -115,18 +178,17 @@ export function valid(m: Med) {
       (/^\d{4}-\d\d-\d\d$/.test(m.expires) &&
         shift(m.expires, 0) === m.expires)) &&
     t.length === new Set(t).size &&
-    t.every((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x))
+    (m.asNeeded
+      ? m.times === ""
+      : t.every((x) => /^([01]\d|2[0-3]):[0-5]\d$/.test(x)))
   );
 }
 export const key = (e: Entry) => [e.id, e.date, e.time].join("/");
-export const due = (e: Entry) =>
-  e.until || new Date(e.date + "T" + e.time).getTime();
-export function rows(s: State, from: string, to = from, now = Date.now()) {
-  let out = new Map<string, Entry>();
-  for (let e of Object.values(s.log))
-    if (e.date >= from && e.date <= to) out.set(key(e), e);
-  for (let m of s.meds) {
-    if (m.archived) continue;
+export const due = (e: Entry) => e.until || wallTime(e.date, e.time);
+function* occurrences(meds: Med[], from: string, to: string): Generator<Entry> {
+  for (const m of meds) {
+    if (m.archived || m.asNeeded) continue;
+    const hours = m.times.split(",");
     for (
       let date = m.start > from ? m.start : from;
       date <= to && date <= m.end;
@@ -140,12 +202,19 @@ export function rows(s: State, from: string, to = from, now = Date.now()) {
       )
         continue;
       if (!m.days.includes(new Date(date + "T12:00").getDay())) continue;
-      for (let time of m.times.split(",")) {
+      for (const time of hours) {
         let e = { id: m.id, name: m.name, dose: m.dose, date, time, status: 0 };
-        if (!out.has(key(e))) out.set(key(e), e);
+        yield e;
       }
     }
   }
+}
+export function rows(s: State, from: string, to = from, now = Date.now()) {
+  let out = new Map<string, Entry>();
+  for (let e of Object.values(s.log))
+    if (e.date >= from && e.date <= to) out.set(key(e), e);
+  for (const e of occurrences(s.meds, from, to))
+    if (!out.has(key(e))) out.set(key(e), e);
   return [...out.values()]
     .map((e) => (!e.status && due(e) + 3600000 < now ? { ...e, status: 2 } : e))
     .sort((a, b) => due(a) - due(b));
@@ -241,16 +310,14 @@ export function plan(s: State, now = Date.now(), horizon = 30) {
     if (ms > now) times.add(ms);
   }
   for (const p of [person(s), ...(s.family ?? [])]) {
-    const active = new Set(
-      p.meds.filter((x) => !x.paused && !x.archived).map((x) => x.id),
+    // Stream only active occurrences and look up overrides by key. Neither
+    // a full history scan nor sorting expanded rows is needed for alarms.
+    const active = p.meds.filter(
+      (m) => !m.paused && !m.archived && !m.asNeeded,
     );
-    for (const e of rows(
-      { ...s, ...p },
-      shift(d, -1),
-      shift(d, horizon),
-      now,
-    )) {
-      if (e.status || !active.has(e.id)) continue;
+    for (const slot of occurrences(active, shift(d, -1), shift(d, horizon))) {
+      const e = p.log[key(slot)] ?? slot;
+      if (e.status) continue;
       const ms = due(e);
       insert(ms);
       if (s.lead && !e.until) insert(ms - s.lead * 60000);
@@ -258,7 +325,7 @@ export function plan(s: State, now = Date.now(), horizon = 30) {
     }
     for (const v of p.visits ?? [])
       if (!v.done && v.date <= shift(d, horizon)) {
-        const ms = Date.parse(v.date + "T" + v.time);
+        const ms = wallTime(v.date, v.time);
         insert(ms);
         insert(ms - v.lead * 60000);
       }
@@ -274,8 +341,9 @@ export function windowPlan(s: State, now = Date.now()) {
     const edge = shift(day(new Date(now)), days);
     return profiles.some(
       (p) =>
-        p.meds.some((m) => !m.archived && !m.paused && m.end > edge) ||
-        p.visits?.some((v) => !v.done && v.date > edge),
+        p.meds.some(
+          (m) => !m.archived && !m.paused && !m.asNeeded && m.end > edge,
+        ) || p.visits?.some((v) => !v.done && v.date > edge),
     );
   };
   let days = 30;
@@ -456,11 +524,11 @@ export function validateSnapshot(raw: unknown): State {
         (v) => typeof v === "string",
       ) ||
       !Array.isArray(m.days) ||
-      !valid(m) ||
+      !valid(m.interval === 0 ? { ...m, interval: 1 } : m) ||
       [m.form, m.unit, m.notes, m.expires, m.scientific, m.maker].some(
         (x) => x !== undefined && typeof x !== "string",
       ) ||
-      [m.archived, m.paused, m.favorite, m.monthly].some(
+      [m.archived, m.paused, m.favorite, m.monthly, m.asNeeded].some(
         (x) => x !== undefined && typeof x !== "boolean",
       ) ||
       new Set(m.days).size !== m.days.length ||
@@ -477,6 +545,7 @@ export function validateSnapshot(raw: unknown): State {
       !isRecord(e) ||
       !idOK(e.id) ||
       k !== key(e) ||
+      (e.manual !== undefined && typeof e.manual !== "boolean") ||
       (e.amount !== undefined && !amountOK(e.amount)) ||
       ![e.name, e.dose, e.date, e.time].every((v) => typeof v === "string") ||
       !/^\d{4}-\d\d-\d\d$/.test(e.date) ||
@@ -524,4 +593,29 @@ export function dateRange(from: string, to: string, today: string) {
     from <= to &&
     to <= today
   );
+}
+
+// A retrospective log entry only. It never creates a future scheduled event.
+export function recordManual(s: State, id: string, now = Date.now()) {
+  const m = s.meds.find((m) => m.id === id);
+  const date = day(new Date(now));
+  if (!m?.asNeeded || m.archived || date < m.start || date > m.end)
+    throw Error("Inactive");
+  const ts = new Date(now);
+  const time = clock
+    ? localFields(now).slice(-5)
+    : String(ts.getHours()).padStart(2, "0") +
+      ":" +
+      String(ts.getMinutes()).padStart(2, "0");
+  const entry = {
+    id,
+    name: m.name,
+    dose: m.dose,
+    date,
+    time,
+    status: 1,
+    manual: true,
+  };
+  if (s.log[key(entry)]) throw Error("Already recorded this minute");
+  return mark(s, entry, 1);
 }

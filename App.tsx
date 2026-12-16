@@ -32,8 +32,11 @@ import {
   key,
   due,
   activeBackup,
+  recordManual,
   mergeProfile,
   localDigits,
+  refreshClock,
+  wallTime,
   switchPerson,
   Visit,
   validateSnapshot,
@@ -253,6 +256,7 @@ export default function App() {
         pass("");
       }
       if (a === "active" && !busy) {
+        refreshClock();
         time(Date.now());
         void refresh(s);
       }
@@ -399,7 +403,7 @@ export default function App() {
     (a.date + a.time).localeCompare(b.date + b.time),
   );
   const nextVisit = visits.find(
-    (v) => !v.done && Date.parse(v.date + "T" + v.time) > now,
+    (v) => !v.done && wallTime(v.date, v.time) > now,
   );
   const low = s.meds.filter(
     (x) =>
@@ -720,7 +724,10 @@ export default function App() {
                               green,
                             ),
                             l(e.name + " · " + e.dose, 21),
-                            l(states[e.status]),
+                            l(
+                              states[e.status] +
+                                (e.manual ? t(" · يدوي", " · Manual") : ""),
+                            ),
                             e.status === 2 &&
                               l(
                                 t(
@@ -821,7 +828,7 @@ export default function App() {
                             x.group,
                             x.form,
                             x.dose,
-                            x.times,
+                            x.asNeeded ? t("عند الحاجة", "As needed") : x.times,
                             x.paused ? t("التنبيه متوقف", "Paused") : "",
                           ]
                             .filter(Boolean)
@@ -829,6 +836,7 @@ export default function App() {
                         ),
                         x.expires && l(t("الصلاحية ", "Expiry ") + x.expires),
                         p === 5 &&
+                          !x.asNeeded &&
                           l(
                             t(
                               "تقدير النفاد حسب الجدول خلال سنة • ",
@@ -866,7 +874,35 @@ export default function App() {
               {p === 9 &&
                 box(
                   l(m.name + " " + m.strength, 22),
-                  l(m.dose + " · " + m.times),
+                  l(
+                    m.dose +
+                      " · " +
+                      (m.asNeeded ? t("عند الحاجة", "As needed") : m.times),
+                  ),
+                  m.asNeeded &&
+                    !m.archived &&
+                    m.start <= today &&
+                    today <= m.end &&
+                    b(t("تسجيل ما تم أخذه الآن", "Log intake now"), () => {
+                      confirm(
+                        t(
+                          "هل أخذته بالفعل؟ سيُحفظ الوقت ويُحدّث الرصيد.",
+                          "Already taken? Record this time and update stock.",
+                        ),
+                        () => {
+                          try {
+                            void save(recordManual(s, m.id), 0);
+                          } catch {
+                            warn(
+                              t(
+                                "تعذر التسجيل. تحقق من التاريخ أو من تسجيل سابق في الدقيقة نفسها",
+                                "Check the date or an existing entry this minute",
+                              ),
+                            );
+                          }
+                        },
+                      );
+                    }),
                   l(m.start + " — " + m.end),
                   l(t("المخزون ", "Stock ") + m.stock),
                   b(t("تعديل", "Edit"), () => nav(10), true),
@@ -886,13 +922,14 @@ export default function App() {
                           2,
                         ),
                     ),
-                    b(
-                      m.paused
-                        ? t("استئناف", "Resume")
-                        : t("إيقاف التنبيهات", "Pause alerts"),
-                      () =>
-                        save(change(s, m.id, { ...m, paused: !m.paused }), 2),
-                    ),
+                    !m.asNeeded &&
+                      b(
+                        m.paused
+                          ? t("استئناف", "Resume")
+                          : t("إيقاف التنبيهات", "Pause alerts"),
+                        () =>
+                          save(change(s, m.id, { ...m, paused: !m.paused }), 2),
+                      ),
                     b(
                       m.archived
                         ? t("استرجاع", "Unarchive")
@@ -1049,10 +1086,23 @@ export default function App() {
                     ),
                   ),
                   b(
-                    t("شهريًا في يوم البداية", "Monthly on start day"),
-                    () => edit({ ...m, monthly: !m.monthly }),
-                    !!m.monthly,
+                    t("عند الحاجة دون تذكيرات", "As needed without reminders"),
+                    () => edit({ ...m, asNeeded: !m.asNeeded }),
+                    !!m.asNeeded,
                   ),
+                  m.asNeeded &&
+                    l(
+                      t(
+                        "التسجيل يدوي فقط. لن تُستخدم الساعات أو أيام التكرار.",
+                        "Manual log only. Times and repeat days are ignored.",
+                      ),
+                    ),
+                  !m.asNeeded &&
+                    b(
+                      t("شهريًا في يوم البداية", "Monthly on start day"),
+                      () => edit({ ...m, monthly: !m.monthly }),
+                      !!m.monthly,
+                    ),
                   m.photo
                     ? b(t("إزالة الصورة", "Remove photo"), () =>
                         edit({ ...m, photo: undefined }),
@@ -1077,12 +1127,18 @@ export default function App() {
                     () => {
                       let x = {
                         ...m,
-                        times: localDigits(m.times).replace(/ /g, ""),
+                        days: m.asNeeded ? [0, 1, 2, 3, 4, 5, 6] : m.days,
+                        monthly: m.asNeeded ? false : m.monthly,
+                        times: m.asNeeded
+                          ? ""
+                          : localDigits(m.times).replace(/ /g, ""),
                         start: localDigits(m.start),
                         end: localDigits(m.end),
                         expires: m.expires && localDigits(m.expires),
                         quantity: Number(localDigits(String(m.quantity ?? 1))),
-                        interval: Number(localDigits(String(m.interval ?? 1))),
+                        interval: m.asNeeded
+                          ? 1
+                          : Number(localDigits(String(m.interval ?? 1))),
                         stock: Number(localDigits(String(m.stock))),
                         low: Number(localDigits(String(m.low))),
                       };
