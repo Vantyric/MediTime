@@ -2,9 +2,9 @@
 export interface Store {
   exists: (name: string) => boolean;
   read: (name: string) => Promise<string>;
-  write: (name: string, value: string) => void;
-  remove: (name: string) => void;
-  move: (from: string, to: string) => void;
+  write: (name: string, value: string) => void | Promise<void>;
+  remove: (name: string) => void | Promise<void>;
+  move: (from: string, to: string) => void | Promise<void>;
 }
 export async function recover<T>(
   io: Store,
@@ -31,23 +31,23 @@ export async function persist(
 ) {
   const current = await recover(io, decode);
   if (current?.name === "tmp") {
-    if (io.exists("data")) io.remove("data");
-    io.move("tmp", "data");
+    if (io.exists("data")) await io.remove("data");
+    await io.move("tmp", "data");
     current.name = "data";
   }
   if (protect && current && current.name !== "protect") {
     const old = await io.read(current.name);
-    io.write("guard", old);
+    await io.write("guard", old);
     await decode(await io.read("guard"));
-    io.remove("protect");
-    io.move("guard", "protect");
+    await io.remove("protect");
+    await io.move("guard", "protect");
   }
-  io.write("tmp", text);
+  await io.write("tmp", text);
   await decode(await io.read("tmp"));
   if (current?.name === "data") {
-    io.remove("prev");
-    io.move("data", "prev");
-  } else io.remove("data");
-  io.move("tmp", "data");
-  if (erase) for (const n of ["prev", "protect", "guard"]) io.remove(n);
+    await io.remove("prev");
+    await io.move("data", "prev");
+  } else await io.remove("data");
+  await io.move("tmp", "data");
+  if (erase) for (const n of ["prev", "protect", "guard"]) await io.remove(n);
 }

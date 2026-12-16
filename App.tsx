@@ -10,6 +10,8 @@ import {
   Platform,
   AppState,
   LayoutAnimation,
+  AccessibilityInfo,
+  useColorScheme,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as D from "./device";
@@ -28,7 +30,11 @@ import {
   key,
   due,
   csv,
+  switchPerson,
+  Visit,
+  validateSnapshot,
 } from "./core";
+import { Navigation } from "./Navigation";
 const web = Platform.OS === "web";
 function blank(): Med {
   return {
@@ -45,9 +51,62 @@ function blank(): Med {
     id: randomUUID(),
   };
 }
+function warn(v: string) {
+  web ? window.alert(v) : Alert.alert(v);
+}
 export default function App() {
-  let [s, set] = useState(initial),
-    [p, page] = useState(0),
+  const [state, set] = useState(initial),
+    scheme = useColorScheme(),
+    [blocked, hide] = useState(false),
+    [reduced, reduce] = useState(false),
+    [familyName, rename] = useState(""),
+    [period, range] = useState(0),
+    [stock, refill] = useState(""),
+    [alerts, reportAlerts] = useState<{
+      allowed: boolean;
+      count: number;
+      last?: number;
+    }>(),
+    [showArchive, archive] = useState(false),
+    [filter, filterBy] = useState(""),
+    [visit, appointment] = useState<Visit>({
+      id: "",
+      name: "",
+      notes: "",
+      date: day(),
+      time: "",
+      done: false,
+      lead: 30,
+    });
+  const s = state.auto ? { ...state, dark: scheme === "dark" } : state;
+  const writing = React.useRef(false);
+  const [checkpointReady, setReady] = useState(false);
+  const authorize = async () => !s.biometric || D.authenticate("MediTime");
+  async function share(name: string, data: string) {
+    if (await authorize())
+      confirm(
+        t("تصدير بيانات صحية غير مشفرة؟", "Export unencrypted health data?"),
+        () => {
+          D.send(name, data).catch(() =>
+            warn(t("تعذر التصدير", "Export failed")),
+          );
+        },
+      );
+  }
+  const replace = (x: State) => {
+    edit(blank());
+    search("");
+    filterBy("");
+    appointment({ ...visit, name: "", id: "", notes: "", time: "" });
+    pass("");
+    return save(
+      { ...x, enabled: false, biometric: s.biometric },
+      0,
+      false,
+      true,
+    );
+  };
+  let [p, page] = useState(0),
     [m, edit] = useState(blank),
     [q, search] = useState(""),
     [pw, pass] = useState(""),
@@ -94,13 +153,12 @@ export default function App() {
     ? ["مجدولة", "مأخوذة", "فائتة", "متخطاة"]
     : ["Scheduled", "Taken", "Missed", "Skipped"];
   function nav(i: number) {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!reduced)
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     page(i);
+    refill("");
     pass("");
     more(30);
-  }
-  function warn(v: string) {
-    web ? window.alert(v) : Alert.alert(v);
   }
   function confirm(v: string, f: () => void) {
     if (web) {
@@ -111,9 +169,11 @@ export default function App() {
         { text: t("تأكيد", "Confirm"), onPress: f },
       ]);
   }
-  async function refresh(x: State, ask = false) {
+  const refresh = React.useCallback(async (x: State, ask = false) => {
+    const t = (a: string, b: string) => (x.ar ? a : b);
     try {
       let r = await D.schedule(x, ask);
+      if (!web) reportAlerts(await D.status());
       note(
         r === "denied"
           ? t(
@@ -125,48 +185,69 @@ export default function App() {
             : "",
       );
     } catch {
+      reportAlerts(undefined);
       note(t("فشلت مزامنة التنبيهات", "Reminder sync failed"));
     }
-  }
-  async function save(x: State, i = p, ask = false) {
+  }, []);
+  async function save(x: State, i = p, ask = false, protect = false) {
+    if (writing.current) return;
+    writing.current = true;
     lock(true);
     try {
-      await D.save(x);
+      await D.save(x, protect);
       set(x);
       if (i !== p) nav(i);
       await refresh(x, ask);
     } catch {
       warn(t("تعذر الحفظ", "Save failed"));
     } finally {
+      writing.current = false;
       lock(false);
     }
   }
   useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(reduce);
+    const sub = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      reduce,
+    );
     D.load()
       .then(async (x) => {
+        hide(!!x.biometric);
         set(x);
         await refresh(x);
+        if (D.recovered)
+          warn(
+            "استُخدمت نسخة احتياطية محلية. تحقق من أحدث السجلات. • Recovered local copy. Review recent records.",
+          );
         lock(false);
       })
       .catch(() => note("Storage unavailable • تعذر فتح البيانات"));
     let id = setInterval(() => time(Date.now()), 30000);
-    return () => clearInterval(id);
-  }, []);
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, [refresh]);
   useEffect(() => {
     let sub = AppState.addEventListener("change", (a) => {
+      if (a === "background" && s.biometric) {
+        hide(true);
+        pass("");
+      }
       if (a === "active" && !busy) {
         time(Date.now());
         void refresh(s);
       }
     });
     return () => sub.remove();
-  }, [s, busy]);
+  }, [s, busy, refresh]);
   const l = (v: string, size = 17, color = ink) => (
     <Text
       style={{
         color,
-        fontSize: size,
-        lineHeight: size * 1.5,
+        fontSize: s.senior ? size + 4 : size,
+        lineHeight: (size + (s.senior ? 4 : 0)) * 1.5,
         fontWeight: size > 18 ? "700" : "500",
         writingDirection: dir,
         textAlign: s.ar ? "right" : "left",
@@ -196,7 +277,7 @@ export default function App() {
       style={({ pressed }) => ({
         backgroundColor: on ? "#006755" : s.dark ? "#225348" : "#d9efe6",
         padding: 13,
-        minHeight: 48,
+        minHeight: s.senior ? 60 : 48,
         borderRadius: 16,
         opacity: busy || pressed ? 0.55 : 1,
       })}
@@ -206,8 +287,8 @@ export default function App() {
   );
   const row = (...c: React.ReactNode[]) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {c.map((child, i) => (
-        <React.Fragment key={i}>{child}</React.Fragment>
+      {React.Children.map(c, (child) => (
+        <React.Fragment>{child}</React.Fragment>
       ))}
     </View>
   );
@@ -215,8 +296,8 @@ export default function App() {
     <View
       style={{ padding: 18, gap: 12, borderRadius: 23, backgroundColor: paper }}
     >
-      {c.map((child, i) => (
-        <React.Fragment key={i}>{child}</React.Fragment>
+      {React.Children.map(c, (child) => (
+        <React.Fragment>{child}</React.Fragment>
       ))}
     </View>
   );
@@ -241,7 +322,8 @@ export default function App() {
         }}
         multiline={Platform.OS === "ios" && !secure}
         submitBehavior="blurAndSubmit"
-        defaultValue={x}
+
+        {...(secure ? { value: x } : { defaultValue: x })}
         autoCorrect={false}
         autoCapitalize="none"
         spellCheck={false}
@@ -259,13 +341,22 @@ export default function App() {
   let data = React.useMemo(
     () =>
       p === 4 || p === 6
-        ? rows(s, "0001-01-01", today, now)
-            .filter((e) => due(e) <= now || e.status)
+        ? rows(
+            s,
+            p === 6 && period ? shift(today, 1 - period) : "0001-01-01",
+            today,
+            now,
+          )
+            .filter(
+              (e) =>
+                (due(e) <= now || e.status) &&
+                (p !== 6 || !filter || e.id === filter),
+            )
             .reverse()
         : p === 3
           ? rows(s, start, end, now)
           : rows(s, today, today, now),
-    [s, p, start, end, now],
+    [s, p, start, end, now, period, filter, today],
   );
   let taken = data.filter((e) => e.status === 1).length,
     total = data.filter((e) => e.status).length;
@@ -275,7 +366,56 @@ export default function App() {
       : ["Date", "Time", "Medicine", "Dose", "Status"],
     ...data.map((e) => [e.date, e.time, e.name, e.dose, states[e.status]]),
   ];
-  let low = s.meds.filter((x) => x.stock <= x.low);
+  const upcoming = React.useMemo(
+    () =>
+      p === 0
+        ? rows(s, today, shift(today, 30), now).find(
+            (e) => !e.status && due(e) > now,
+          )
+        : undefined,
+    [s, p, today, now],
+  );
+  const visits = [...(s.visits ?? [])].sort((a, b) =>
+    (a.date + a.time).localeCompare(b.date + b.time),
+  );
+  const nextVisit = visits.find(
+    (v) => !v.done && Date.parse(v.date + "T" + v.time) > now,
+  );
+  const low = s.meds.filter(
+    (x) =>
+      !x.archived &&
+      (x.stock <= x.low || (x.expires && x.expires <= shift(today, 30))),
+  );
+  const current = s.name || t("أنا", "Me");
+  const coverage = alerts
+    ? (alerts.allowed
+        ? t("الإذن متاح", "Allowed")
+        : t("الإذن مغلق", "Denied")) +
+      " · " +
+      alerts.count +
+      t(" تنبيه", " alerts") +
+      (alerts.last
+        ? " · " + t("حتى ", "until ") + new Date(alerts.last).toLocaleString()
+        : "")
+    : "";
+  const activate = (x: State) => {
+    edit(blank());
+    search("");
+    filterBy("");
+    rename("");
+    archive(false);
+    appointment({
+      name: "",
+      notes: "",
+      time: "",
+      date: day(),
+      id: "",
+      lead: 30,
+      done: false,
+    });
+    return save(x, 0);
+  };
+
   let lang = b(t("English", "العربية"), () => save({ ...s, ar: !s.ar })),
     add = b(
       t("＋ إضافة دواء", "＋ Add medicine"),
@@ -286,9 +426,30 @@ export default function App() {
       true,
     );
   let info = t(
-    "للتنظيم فقط. اتبع تعليمات الطبيب أو الصيدلي. التطبيق لا يصف جرعات ولا يغني عن الاستشارة الطبية.",
-    "For organization only. Follow your clinician or pharmacist. This app does not prescribe or replace medical advice.",
+    "للتنظيم فقط. لا تعتمد على التنبيه وحده. اتبع تعليمات الطبيب أو الصيدلي. التطبيق لا يصف جرعات ولا يغني عن الاستشارة الطبية.",
+    "For organization only. Do not rely on reminders alone. Follow your clinician or pharmacist. This app does not prescribe or replace medical advice.",
   );
+  if (blocked)
+    return (
+      <SafeAreaProvider>
+        <SafeAreaView
+          style={{
+            flex: 1,
+            backgroundColor: bg,
+            justifyContent: "center",
+            padding: 25,
+          }}
+        >
+          {b(
+            t("فتح دوائي", "Unlock MediTime"),
+            async () => {
+              if (await authorize()) hide(false);
+            },
+            true,
+          )}
+        </SafeAreaView>
+      </SafeAreaProvider>
+    );
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: bg, direction: dir }}>
@@ -342,7 +503,14 @@ export default function App() {
             )
           ) : (
             <>
-              {p !== 0 && l(titles[p], 27)}
+              {p !== 0 &&
+                l(
+                  titles[p] ??
+                    (p === 11
+                      ? t("العائلة", "Family")
+                      : t("المراجعات", "Appointments")),
+                  27,
+                )}
               {p === 0 && (
                 <>
                   <View
@@ -353,7 +521,17 @@ export default function App() {
                       gap: 10,
                     }}
                   >
-                    {l(today, 16, "#bcffe1")}
+                    {l(current + "  ·  " + today, 16, "#bcffe1")}
+                    {upcoming &&
+                      l(
+                        t("التالي  ", "Next  ") +
+                          upcoming.name +
+                          "  ·  " +
+                          Math.ceil((due(upcoming) - now) / 60000) +
+                          t(" د", " min"),
+                        18,
+                        "white",
+                      )}
                     {l(t("جرعات اليوم", "Today’s doses"), 26, "white")}
                     {l(
                       t("تم أخذ ", "Taken ") +
@@ -380,14 +558,30 @@ export default function App() {
                       />
                     </View>
                   </View>
+                  {row(
+                    b(t("العائلة", "Family"), () => nav(11)),
+                    b(t("المراجعات", "Appointments"), () => nav(12)),
+                  )}
+                  {nextVisit &&
+                    b(
+                      nextVisit.name +
+                        " · " +
+                        nextVisit.date +
+                        " " +
+                        nextVisit.time,
+                      () => nav(12),
+                    )}
+                  {!!coverage && l(coverage, 14, green)}
                   {add}
                   {row(
                     ...titles.slice(1, 7).map((v, i) => b(v, () => nav(i + 1))),
                   )}
                   {!!low.length &&
                     b(
-                      t("مخزون منخفض • ", "Low stock • ") +
-                        low.map((x) => x.name).join(", "),
+                      t(
+                        "راجع المخزون والصلاحية • ",
+                        "Check stock and expiry • ",
+                      ) + low.map((x) => x.name).join(", "),
                       () => nav(5),
                     )}
                   {!web &&
@@ -409,6 +603,30 @@ export default function App() {
                     ),
                   ),
                   l(start + " — " + end),
+                  n === 30 &&
+                    row(
+                      ...Array.from({ length: Number(end.slice(8)) }, (_, i) =>
+                        b(
+                          String(i + 1),
+                          () => {
+                            pick(shift(start, i));
+                            span(1);
+                          },
+                          shift(start, i) === today,
+                        ),
+                      ),
+                    ),
+                  ...visits
+                    .filter((v) => v.date >= start && v.date <= end)
+                    .map((v) => l(v.date + " · " + v.time + " · " + v.name)),
+                  ...s.meds
+                    .filter(
+                      (x) =>
+                        x.expires && x.expires >= start && x.expires <= end,
+                    )
+                    .map((x) =>
+                      l(t("صلاحية ", "Expiry ") + x.name + " · " + x.expires),
+                    ),
                   row(
                     ...[-1, 1].map((x) =>
                       b(
@@ -453,6 +671,14 @@ export default function App() {
                             ),
                             l(e.name + " · " + e.dose, 21),
                             l(states[e.status]),
+                            e.status === 2 &&
+                              l(
+                                t(
+                                  "راجع تعليمات المختص أو الصيدلي.",
+                                  "Refer to your clinician or pharmacist’s instructions.",
+                                ),
+                                15,
+                              ),
                             due(e) <= now &&
                               row(
                                 ...[1, 2, 3]
@@ -464,12 +690,27 @@ export default function App() {
                                       x === 1,
                                     ),
                                   ),
-                                !e.status &&
-                                  s.enabled &&
-                                  due(e) > now - 3600000 &&
-                                  b(t("تأجيل 10 دقائق", "Snooze 10 min"), () =>
-                                    save(mark(s, e, 0, Date.now() + 600000)),
-                                  ),
+                                ...(!e.status &&
+                                s.enabled &&
+                                alerts?.allowed &&
+                                due(e) > now - 3600000
+                                  ? [5, 10, 15, 30, 60].map((min) =>
+                                      b(
+                                        t("تأجيل ", "Snooze ") +
+                                          min +
+                                          t(" د", " min"),
+                                        () =>
+                                          save(
+                                            mark(
+                                              s,
+                                              e,
+                                              0,
+                                              Date.now() + min * 60000,
+                                            ),
+                                          ),
+                                      ),
+                                    )
+                                  : []),
                               ),
                           )}
                         </View>
@@ -480,6 +721,12 @@ export default function App() {
               {p === 2 &&
                 box(
                   add,
+                  b(
+                    showArchive
+                      ? t("الأدوية النشطة", "Active medicines")
+                      : t("الأرشيف", "Archive"),
+                    () => archive(!showArchive),
+                  ),
                   input(
                     t("بحث بالاسم أو التصنيف", "Search by name or category"),
                     q,
@@ -487,11 +734,25 @@ export default function App() {
                   ),
                 )}
               {[2, 5].includes(p) &&
-                s.meds
+                [...s.meds]
+                  .filter((x) => !!x.archived === (p === 2 && showArchive))
+                  .sort(
+                    (a, b) =>
+                      Number(!!b.favorite) - Number(!!a.favorite) ||
+                      a.name.localeCompare(b.name),
+                  )
                   .filter(
                     (x) =>
                       p === 5 ||
-                      (x.name + " " + x.group)
+                      [
+                        x.name,
+                        x.group,
+                        x.scientific,
+                        x.strength,
+                        x.maker,
+                        x.form,
+                      ]
+                        .join(" ")
                         .toLowerCase()
                         .includes(q.toLowerCase()),
                   )
@@ -505,10 +766,44 @@ export default function App() {
                           />
                         ),
                         l(x.name + " " + x.strength, 21),
-                        l(x.group + " · " + x.times),
+                        l(
+                          [
+                            x.group,
+                            x.form,
+                            x.dose,
+                            x.times,
+                            x.paused ? t("التنبيه متوقف", "Paused") : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · "),
+                        ),
+                        x.expires && l(t("الصلاحية ", "Expiry ") + x.expires),
+                        p === 5 &&
+                          l(
+                            t(
+                              "تقدير النفاد حسب الجدول خلال سنة • ",
+                              "Estimated depletion within one year • ",
+                            ) +
+                              (x.stock === 0
+                                ? today
+                                : (rows(
+                                    { ...s, meds: [x] },
+                                    today,
+                                    shift(today, 365),
+                                    now,
+                                  ).filter((e) => !e.status && e.id === x.id)[
+                                    Math.max(
+                                      0,
+                                      Math.floor(x.stock / (x.quantity ?? 1)) -
+                                        1,
+                                    )
+                                  ]?.date ?? "—")),
+                            15,
+                          ),
                         l(
                           (x.stock <= x.low ? "⚠ " : "") +
-                            t("جرعات متبقية ", "Doses left ") +
+                            (x.unit || t("الرصيد", "Stock")) +
+                            " " +
                             x.stock,
                         ),
                         b(titles[9], () => {
@@ -525,11 +820,71 @@ export default function App() {
                   l(m.start + " — " + m.end),
                   l(t("المخزون ", "Stock ") + m.stock),
                   b(t("تعديل", "Edit"), () => nav(10), true),
-                  b(t("حذف", "Delete"), () =>
-                    confirm(
-                      t("حذف مع الاحتفاظ بالسجل؟", "Delete and keep history?"),
-                      () => save(change(s, m.id), 2),
+                  l(
+                    [m.notes, m.scientific, m.maker, m.form]
+                      .filter(Boolean)
+                      .join(" · "),
+                  ),
+                  row(
+                    b(
+                      m.favorite
+                        ? t("إزالة التفضيل", "Unfavorite")
+                        : t("تفضيل", "Favorite"),
+                      () =>
+                        save(
+                          change(s, m.id, { ...m, favorite: !m.favorite }),
+                          2,
+                        ),
                     ),
+                    b(
+                      m.paused
+                        ? t("استئناف", "Resume")
+                        : t("إيقاف التنبيهات", "Pause alerts"),
+                      () =>
+                        save(change(s, m.id, { ...m, paused: !m.paused }), 2),
+                    ),
+                    b(
+                      m.archived
+                        ? t("استرجاع", "Unarchive")
+                        : t("أرشفة", "Archive"),
+                      () => {
+                        archive(false);
+                        return save(
+                          change(s, m.id, {
+                            ...m,
+                            archived: !m.archived,
+                            start:
+                              m.archived && m.start < today && m.end >= today
+                                ? today
+                                : m.start,
+                          }),
+                          2,
+                        );
+                      },
+                    ),
+                  ),
+                  input(t("كمية التعبئة", "Refill quantity"), stock, refill),
+                  b(t("إضافة للمخزون", "Add stock"), () => {
+                    if (!(Number(stock) > 0)) throw Error();
+                    return save(
+                      change(s, m.id, {
+                        ...m,
+                        stock: Number((m.stock + Number(stock)).toFixed(3)),
+                      }),
+                      5,
+                    );
+                  }),
+                  b(
+                    t("حذف", "Delete"),
+                    async () =>
+                      (await authorize()) &&
+                      confirm(
+                        t(
+                          "حذف مع الاحتفاظ بالسجل؟",
+                          "Delete and keep history?",
+                        ),
+                        () => save(change(s, m.id), 2),
+                      ),
                   ),
                 )}
               {p === 10 &&
@@ -601,6 +956,51 @@ export default function App() {
                       ),
                     ),
                   ),
+                  ...(
+                    [
+                      "form",
+                      "unit",
+                      "quantity",
+                      "scientific",
+                      "maker",
+                      "expires",
+                      "notes",
+                      "interval",
+                    ] as const
+                  ).map((k, i) =>
+                    input(
+                      (s.ar
+                        ? [
+                            "الشكل الدوائي",
+                            "الوحدة",
+                            "وحدات المخزون لكل تسجيل",
+                            "الاسم العلمي",
+                            "الشركة",
+                            "الصلاحية YYYY-MM-DD",
+                            "ملاحظات",
+                            "كل كم يوم",
+                          ]
+                        : [
+                            "Form",
+                            "Unit",
+                            "Stock units per entry",
+                            "Scientific name",
+                            "Manufacturer",
+                            "Expiry YYYY-MM-DD",
+                            "Notes",
+                            "Every N days",
+                          ])[i],
+                      String(
+                        m[k] ?? (["quantity", "interval"].includes(k) ? 1 : ""),
+                      ),
+                      (v) => edit((old) => ({ ...old, [k]: v })),
+                    ),
+                  ),
+                  b(
+                    t("شهريًا في يوم البداية", "Monthly on start day"),
+                    () => edit({ ...m, monthly: !m.monthly }),
+                    !!m.monthly,
+                  ),
                   m.photo
                     ? b(t("إزالة الصورة", "Remove photo"), () =>
                         edit({ ...m, photo: undefined }),
@@ -626,6 +1026,8 @@ export default function App() {
                       let x = {
                         ...m,
                         times: m.times.replace(/،/g, ",").replace(/ /g, ""),
+                        quantity: Number(m.quantity ?? 1),
+                        interval: Number(m.interval ?? 1),
                         stock: Number(m.stock),
                         low: Number(m.low),
                       };
@@ -651,6 +1053,13 @@ export default function App() {
                     true,
                   ),
                 )}
+              {p === 5 &&
+                box(
+                  l(t("حركات المخزون", "Stock history"), 20),
+                  ...(s.movements ?? []).slice(0, limit).map((x) => l(x, 14)),
+                  (s.movements ?? []).length > limit &&
+                    b(t("المزيد", "More"), () => more(limit + 30)),
+                )}
               {p === 6 &&
                 box(
                   l(
@@ -675,10 +1084,49 @@ export default function App() {
                       "Unmarked doses count as missed after one hour for reporting only. Reports are unencrypted.",
                     ),
                   ),
-                  b("CSV", () => D.send("report.csv", csv(report))),
+                  row(
+                    ...[0, 1, 7, 30].map((i) =>
+                      b(
+                        i ? String(i) + t(" يوم", " days") : t("الكل", "All"),
+                        () => range(i),
+                        period === i,
+                      ),
+                    ),
+                  ),
+                  row(
+                    ...s.meds.map((x) =>
+                      b(
+                        x.name,
+                        () => filterBy(filter === x.id ? "" : x.id),
+                        filter === x.id,
+                      ),
+                    ),
+                  ),
+                  ...states.map((v, i) =>
+                    l(v + " · " + data.filter((e) => e.status === i).length),
+                  ),
+                  l(
+                    current +
+                      " · " +
+                      today +
+                      " · " +
+                      t(
+                        "السجل لا يثبت التناول الفعلي",
+                        "Records do not prove intake",
+                      ),
+                    15,
+                  ),
+                  ...report.slice(1, 4).map((r) => l(r.join(" · "), 14)),
+                  b("JSON", () =>
+                    share(
+                      "report.json",
+                      JSON.stringify({ generated: today, entries: report }),
+                    ),
+                  ),
+                  b("CSV", () => share("report.csv", csv(report))),
                   !web &&
                     b("PDF", () =>
-                      D.send(
+                      share(
                         "pdf",
                         '<html dir="' +
                           dir +
@@ -704,12 +1152,145 @@ export default function App() {
                       ),
                     ),
                 )}
+              {p === 11 &&
+                box(
+                  l(current, 22),
+                  l(
+                    t(
+                      "ملفات محلية مشتركة تحت قفل الجهاز نفسه. تنبيهات الجميع عامة.",
+                      "Shared local profiles under one device lock. Alerts cover everyone.",
+                    ),
+                  ),
+                  ...(s.family ?? []).map((x, i) =>
+                    row(
+                      b(x.name || t("أنا", "Me"), () =>
+                        activate(switchPerson(s, i)),
+                      ),
+                      b(
+                        t("حذف ", "Delete ") + (x.name || t("أنا", "Me")),
+                        async () => {
+                          if (await authorize())
+                            confirm(
+                              t(
+                                "حذف هذا الملف وسجلّه؟",
+                                "Delete this profile and history?",
+                              ),
+                              () =>
+                                save({
+                                  ...s,
+                                  family: s.family?.filter((_, j) => j !== i),
+                                }),
+                            );
+                        },
+                      ),
+                    ),
+                  ),
+                  input(t("اسم جديد", "New name"), familyName, rename),
+                  b(
+                    t("إنشاء وفتح", "Create and switch"),
+                    () => {
+                      const name = familyName.trim();
+                      if (
+                        !name ||
+                        name === current ||
+                        s.family?.some((x) => x.name === name)
+                      )
+                        throw Error();
+                      const family = [
+                        ...(s.family ?? []),
+                        { name, meds: [], log: {} },
+                      ];
+                      return activate(
+                        switchPerson({ ...s, family }, family.length - 1),
+                      );
+                    },
+                    true,
+                  ),
+                )}
+              {p === 12 && (
+                <View key={visit.id}>
+                  {box(
+                    l(current, 20),
+                    input(t("اسم الطبيب", "Clinician"), visit.name, (v) =>
+                      appointment({ ...visit, name: v }),
+                    ),
+                    input("YYYY-MM-DD", visit.date, (v) =>
+                      appointment({ ...visit, date: v }),
+                    ),
+                    input("HH:mm", visit.time, (v) =>
+                      appointment({ ...visit, time: v }),
+                    ),
+                    input(
+                      t(
+                        "الاختصاص والعيادة والعنوان والهاتف والسبب",
+                        "Specialty, clinic, address, phone and reason",
+                      ),
+                      visit.notes,
+                      (v) => appointment({ ...visit, notes: v }),
+                    ),
+                    row(
+                      ...[0, 30, 60, 1440].map((x) =>
+                        b(
+                          t("قبل ", "Before ") + x + t(" د", " min"),
+                          () => appointment({ ...visit, lead: x }),
+                          visit.lead === x,
+                        ),
+                      ),
+                    ),
+                    b(
+                      t("حفظ الموعد", "Save appointment"),
+                      () => {
+                        if (!visit.name.trim()) throw Error();
+                        const x = validateSnapshot({
+                          ...s,
+                          visits: [
+                            ...visits.filter((v) => v.id !== visit.id),
+                            { ...visit, id: visit.id || randomUUID() },
+                          ],
+                        });
+                        return activate(x);
+                      },
+                      true,
+                    ),
+                    ...visits.map((v) =>
+                      box(
+                        l(v.date + " · " + v.time + " · " + v.name),
+                        l(v.notes),
+                        row(
+                          b(t("تعديل", "Edit"), () => appointment(v)),
+                          b(
+                            v.done
+                              ? t("إعادة فتح", "Reopen")
+                              : t("تمت", "Completed"),
+                            () =>
+                              save({
+                                ...s,
+                                visits: visits.map((a) =>
+                                  a.id === v.id ? { ...a, done: !a.done } : a,
+                                ),
+                              }),
+                          ),
+                          b(t("حذف", "Delete"), async () => {
+                            if (await authorize())
+                              confirm(t("حذف الموعد؟", "Delete visit?"), () =>
+                                activate({
+                                  ...s,
+                                  visits: visits.filter((a) => a.id !== v.id),
+                                }),
+                              );
+                          }),
+                        ),
+                      ),
+                    ),
+                  )}
+                </View>
+              )}
               {p === 7 &&
                 box(
                   lang,
                   b(
                     s.dark ? t("نهاري", "Light mode") : t("ليلي", "Dark mode"),
-                    () => save({ ...s, dark: !s.dark }),
+                    () => save({ ...s, auto: false, dark: !s.dark }),
                   ),
                   !web &&
                     b(
@@ -725,10 +1306,156 @@ export default function App() {
                     ),
                   ),
                   b(titles[8], () => nav(8)),
+                  b(
+                    t("مظهر النظام", "System theme"),
+                    () => save({ ...s, auto: !s.auto }),
+                    !!s.auto,
+                  ),
+                  b(
+                    t("وضع كبار السن", "Large controls"),
+                    () => save({ ...s, senior: !s.senior }),
+                    !!s.senior,
+                  ),
+                  !web &&
+                    box(
+                      l(coverage || t("تعذرت القراءة", "Unknown")),
+                      b(
+                        t(
+                          "تنبيه تجريبي بعد 10 ثوان",
+                          "Test alert in 10 seconds",
+                        ),
+                        () => D.testAlert(),
+                      ),
+                      b(
+                        t("صامت", "Silent"),
+                        () => save({ ...s, silent: !s.silent }),
+                        !!s.silent,
+                      ),
+                      ...(["lead", "follow"] as const).map((k, i) =>
+                        box(
+                          l(
+                            i
+                              ? t(
+                                  "متابعة عند عدم التسجيل بالدقائق",
+                                  "Follow-up minutes if unlogged",
+                                )
+                              : t("تنبيه مسبق بالدقائق", "Advance minutes"),
+                          ),
+                          row(
+                            ...[0, 5, 10, 15, 30].map((n) =>
+                              b(
+                                n ? String(n) : t("إيقاف", "Off"),
+                                () => save({ ...s, [k]: n }),
+                                (s[k] ?? 0) === n,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   l(info),
                 )}
               {p === 8 &&
                 box(
+                  !web &&
+                    b(
+                      t(
+                        "قفل الجهاز عند العودة",
+                        "Device authentication on return",
+                      ),
+                      async () => {
+                        if (await D.authenticate("MediTime"))
+                          await save({ ...s, biometric: !s.biometric });
+                      },
+                      !!s.biometric,
+                    ),
+                  !web &&
+                    box(
+                      l(
+                        t(
+                          "نسخة على الجهاز فقط. حذف التطبيق أو فقدان المفتاح قد يفقدها.",
+                          "Device copy only. Uninstalling or losing the key may remove access.",
+                        ),
+                        15,
+                      ),
+                      b(t("حفظ نسخة محلية", "Save device copy"), async () => {
+                        if (await authorize())
+                          confirm(
+                            t(
+                              "استبدال النسخة المحلية؟",
+                              "Replace device copy?",
+                            ),
+                            async () => {
+                              lock(true);
+                              try {
+                                await D.checkpoint(s);
+                                setReady(true);
+                                warn(t("تم الحفظ", "Saved"));
+                              } catch {
+                                warn(t("تعذر الحفظ", "Save failed"));
+                              } finally {
+                                lock(false);
+                              }
+                            },
+                          );
+                      }),
+                      (checkpointReady || D.hasCheckpoint()) &&
+                        b(
+                          t("استعادة النسخة المحلية", "Restore device copy"),
+                          async () => {
+                            if (await authorize()) {
+                              const x = await D.readCheckpoint();
+                              confirm(
+                                t(
+                                  "استبدال الكل؟ عدد الأدوية في الملف النشط ",
+                                  "Replace all? Active medicine count ",
+                                ) + x.meds.length,
+                                () => replace(x),
+                              );
+                            }
+                          },
+                        ),
+                    ),
+                  !web &&
+                    D.hasLegacy() &&
+                    b(
+                      t("فحص نسخة قديمة معلّقة", "Inspect pending legacy copy"),
+                      async () => {
+                        if (await authorize()) {
+                          const x = await D.legacy();
+                          confirm(
+                            t(
+                              "استبدال الكل بهذه النسخة؟ ",
+                              "Replace with this copy? ",
+                            ) +
+                              x.meds.length +
+                              " · " +
+                              Object.keys(x.log).length,
+                            () => replace(x),
+                          );
+                        }
+                      },
+                    ),
+                  !web &&
+                    D.hasProtection() &&
+                    b(
+                      t("استعادة ما قبل الاستبدال", "Undo previous restore"),
+                      async () => {
+                        if (await authorize()) {
+                          const x = await D.rollback();
+                          confirm(t("استبدال السجل؟", "Replace records?"), () =>
+                            replace(x),
+                          );
+                        }
+                      },
+                    ),
+                  !web &&
+                    l(
+                      t(
+                        "احتفظ بنسخة حديثة. لا يمكن استعادة كلمة المرور.",
+                        "Keep a recent copy. Passwords cannot be recovered.",
+                      ),
+                    ),
                   !web &&
                     input(
                       t(
@@ -743,31 +1470,53 @@ export default function App() {
                     pw.length >= 12 &&
                     row(
                       b(t("نسخ مشفر", "Encrypted backup"), async () => {
+                        if (!(await authorize())) return;
                         await D.backup(s, pw);
                         pass("");
                       }),
                       b(t("استعادة", "Restore"), async () => {
+                        if (!(await authorize())) return;
                         let x = await D.restore(pw);
                         if (!x) return;
                         if (!x.meds.every(valid) || !x.log) throw Error();
                         confirm(
-                          t("استبدال كل البيانات؟", "Replace all data?"),
-                          () => save({ ...x, enabled: false }, 0),
+                          t(
+                            "استبدال كل البيانات؟ ملفات ",
+                            "Replace all data? Profiles ",
+                          ) +
+                            (1 + (x.family?.length ?? 0)) +
+                            t(" · أدوية الملف النشط ", " · Active medicines ") +
+                            x.meds.length,
+                          () => replace(x),
                         );
                       }),
                     ),
-                  b(t("مسح كل البيانات", "Erase all data"), () =>
-                    confirm(t("مسح نهائي؟", "Erase permanently?"), () => {
-                      edit(blank());
-                      search("");
-                      pass("");
-                      return save(initial, 0);
-                    }),
+                  b(
+                    t("مسح كل البيانات", "Erase all data"),
+                    async () =>
+                      (await authorize()) &&
+                      confirm(t("مسح نهائي؟", "Erase permanently?"), () => {
+                        edit(blank());
+                        search("");
+                        pass("");
+                        setReady(false);
+                        return activate(initial);
+                      }),
                   ),
                 )}
             </>
           )}
         </ScrollView>
+        {s.ready && (
+          <Navigation
+            titles={titles}
+            page={p}
+            nav={nav}
+            ink={ink}
+            paper={paper}
+            busy={busy}
+          />
+        )}
       </SafeAreaView>
     </SafeAreaProvider>
   );

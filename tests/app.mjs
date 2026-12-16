@@ -313,3 +313,16 @@ test("legacy import and future rejection", () => {
   assert.deepEqual(validateSnapshot(s), s);
   assert.throws(() => validateSnapshot({ ...s, schema: 3 }));
 });
+test("await asynchronous disk completion before promotion and return", async () => {
+  const files = { data: "1" },
+    io = memory(files);
+  for (const op of ["move", "write"]) {
+    const f = io[op];
+    io[op] = async (...args) => {
+      await new Promise((r) => setTimeout(r, 10));
+      f(...args);
+    };
+  }
+  await persist(io, "2", decode, true);
+  assert.deepEqual(files, { data: "2", prev: "1", protect: "1" });
+});

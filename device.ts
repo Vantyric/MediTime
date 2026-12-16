@@ -31,7 +31,17 @@ let key: Uint8Array;
 export async function load(): Promise<State> {
   let raw = await K.getItemAsync("meditime");
   if (!raw) {
-    if (["data", "prev", "tmp", "protect", "guard"].some(io.exists))
+    if (
+      [
+        "data",
+        "prev",
+        "tmp",
+        "protect",
+        "guard",
+        "checkpoint",
+        "checkpoint-prev",
+      ].some(io.exists)
+    )
       throw Error();
     raw = fromByteArray(C.getRandomBytes(32));
     await K.setItemAsync("meditime", raw, {
@@ -40,6 +50,20 @@ export async function load(): Promise<State> {
   }
   key = toByteArray(raw);
   const result = await recover(io, decode);
+  // An interrupted legacy write may have a different authenticated generation.
+  if (
+    io.exists("tmp") &&
+    result?.name !== "tmp" &&
+    !io.exists("legacy-pending")
+  ) {
+    const tmp = await io.read("tmp");
+    try {
+      await decode(tmp);
+      await io.write("legacy-pending", tmp);
+    } catch {
+      /* keep the verified primary */
+    }
+  }
   recovered = !!result && result.name !== "data";
   return result?.value ?? initial;
 }
@@ -52,6 +76,14 @@ export async function save(s: State, protect = false) {
     protect,
     s === initial,
   );
+  if (s === initial)
+    for (const n of [
+      "checkpoint",
+      "checkpoint-prev",
+      "checkpoint-next",
+      "legacy-pending",
+    ])
+      await io.remove(n);
 }
 export async function status() {
   const pending = (await N.getAllScheduledNotificationsAsync())
@@ -137,7 +169,7 @@ export async function send(name: string, value: string) {
   if (name === "pdf")
     return share(new File((await P.printToFileAsync({ html: value })).uri));
   let f = new File(Paths.cache, name);
-  f.write(value);
+  await f.write(value);
   await share(f);
 }
 export async function backup(s: State, p: string) {
@@ -154,3 +186,23 @@ export async function restore(p: string) {
     if (f.uri.startsWith(Paths.cache.uri)) f.delete();
   }
 }
+export const hasCheckpoint = () =>
+  io.exists("checkpoint") || io.exists("checkpoint-prev");
+export async function checkpoint(s: State) {
+  const text = await seal({ ...s, schema: 2 }, key, C.getRandomBytes(24));
+  await io.write("checkpoint-next", text);
+  await decode(await io.read("checkpoint-next"));
+  if (io.exists("checkpoint")) {
+    await io.remove("checkpoint-prev");
+    await io.move("checkpoint", "checkpoint-prev");
+  }
+  await io.move("checkpoint-next", "checkpoint");
+}
+export async function readCheckpoint() {
+  return decode(
+    await io.read(io.exists("checkpoint") ? "checkpoint" : "checkpoint-prev"),
+  );
+}
+
+export const hasLegacy = () => io.exists("legacy-pending");
+export const legacy = async () => decode(await io.read("legacy-pending"));

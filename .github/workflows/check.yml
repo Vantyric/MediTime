@@ -16,3 +16,18 @@ jobs:
       - run: npm test
       - run: npm audit --audit-level=high
       - run: npx expo export --platform all
+      - run: npx biome lint *.ts *.tsx --diagnostic-level=error
+      - run: node --experimental-test-coverage --experimental-strip-types --test tests/app.mjs
+      - run: node --experimental-strip-types tests/stress.mjs
+      - name: Browser regression
+        run: |
+          python3 -m http.server 8157 --bind 127.0.0.1 --directory dist &
+          npm run ui
+          node tests/journey.mjs
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.24.3 git --redact /repo

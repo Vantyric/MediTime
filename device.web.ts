@@ -15,3 +15,4 @@ export const status = async () => ({
   count: 0,
   last: undefined,
 });
+export const hasCheckpoint = () => false;
