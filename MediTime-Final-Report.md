@@ -155,9 +155,9 @@
 
 ## تسليم المصدر وقرار الاعتماد
 ### سجل التغيير
-من [خط الأساس 57d870b](https://github.com/Vantyric/MediTime/commit/57d870b) حتى تسليم التقرير أُضيفت ست دفعات تغييرات، تشمل تدقيق البداية ومحرك البيانات والواجهة واختبارات الهاتف والتوثيق. تغيّر 20 ملفًا قائمًا وأُضيف 35 ملفًا. [مصدر التطبيق f642115](https://github.com/Vantyric/MediTime/commit/f642115936c853d814494b8316d13c440896e1eb) يسبق تعديلات الاختبارات والتقارير.
+من [خط الأساس 57d870b](https://github.com/Vantyric/MediTime/commit/57d870b) حتى تسليم التقرير أُضيفت سبع دفعات تغييرات، تشمل تدقيق البداية ومحرك البيانات والواجهة واختبارات الهاتف والتوثيق. تغيّر 20 ملفًا قائمًا وأُضيف 35 ملفًا. [مصدر التطبيق f642115](https://github.com/Vantyric/MediTime/commit/f642115936c853d814494b8316d13c440896e1eb) يسبق تعديلات الاختبارات والتقارير.
 ### التحقق الآلي
-نجحت [الفحوص العامة](https://github.com/Vantyric/MediTime/actions/runs/49891622925) و[حزمة Android](https://github.com/Vantyric/MediTime/actions/runs/49885364490). بنى [اختبار iOS السحابي](https://github.com/Vantyric/MediTime/actions/runs/49885333322) التطبيق وشغّله ثم فشل عند تفاصيل الدواء بعد الاستعادة. ألغينا التشغيل الوسيط قبل بدئه بعد تصحيح الاختبار. في [التشغيل الأخير](https://github.com/Vantyric/MediTime/actions/runs/49891648560/attempts/2) انتهت مهلة الفتح أول مرة ثم نجحت الإعادة على نفس الشفرة c9f25db خلال 116.414 ثانية للاختبار. سبب المهلة غير محسوم. آخر دفعة توثيق فقط.
+نجحت [الفحوص العامة](https://github.com/Vantyric/MediTime/actions/runs/49891622925) و[حزمة Android](https://github.com/Vantyric/MediTime/actions/runs/49885364490). بنى [اختبار iOS السحابي](https://github.com/Vantyric/MediTime/actions/runs/49885333322) التطبيق وشغّله ثم فشل عند تفاصيل الدواء بعد الاستعادة. ألغينا التشغيل الوسيط قبل بدئه بعد تصحيح الاختبار. في [التشغيل الأخير](https://github.com/Vantyric/MediTime/actions/runs/49891648560/attempts/2) انتهت مهلة الفتح أول مرة ثم نجحت الإعادة على نفس الشفرة c9f25db خلال 116.414 ثانية للاختبار. سبب المهلة غير محسوم. آخر دفعتين للتوثيق وفحص الأسرار. بعد تعذر تنزيل صورة Docker مرتين انتقلنا إلى حزمة Gitleaks الرسمية مع مطابقة بصمتها.
 ### استرجاع المشروع
 
     git clone https://github.com/Vantyric/MediTime.git
