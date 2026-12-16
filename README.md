@@ -1,0 +1,32 @@
+# MediTime · دوائي
+[العربية](README.ar.md) · MIT · Mohammed Hussein Kazem Kareem
+
+A local-first medication organizer for iOS and Android. **0.1.0 developer preview.** Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
+
+<img src="docs/home.png" width="280" alt="Arabic schedule"> <img src="docs/medicines.png" width="280" alt="English inventory in dark mode">
+
+Actual browser preview with fictional entries. Web keeps session state only and omits native features.
+
+## Install and run
+
+Use Node 24, npm, and either Android SDK with JDK 17 or macOS with Xcode and CocoaPods. Start a simulator or connect a development phone.
+
+```sh
+git clone https://github.com/Vantyric/MediTime.git
+cd MediTime
+npm ci
+npm test
+npx tsc --noEmit
+npx expo run:android
+# or npx expo run:ios
+```
+
+For UI checks run npm run web -- --port 8157 and then npm run ui with Chrome installed. This regenerates the screenshots. Run npx expo export --platform all to verify JS bundles.
+
+## Use
+
+Add a medicine with prescribed dose text, ISO dates up to ten years apart, weekdays and comma-separated 24-hour times. Use Western digits. Inventory counts complete doses. Recording taken consumes one available dose. Edit inventory after a refill. The home screen flags low stock. Tap a different outcome to correct a record.
+
+Enable local reminders in Settings. Reopen daily and after time zone changes. Only the next 60 alerts through day 30 are queued. OS permissions, power saving and clock changes may suppress or delay alerts. Snooze inside the app for ten minutes. History counts unmarked entries as missed after one hour for reporting only. Adherence divides taken by resolved entries including skips. Deleting a medicine retains history.
+
+See [architecture](ARCHITECTURE.md), [privacy](PRIVACY.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
