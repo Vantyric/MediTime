@@ -289,6 +289,8 @@ export default function App() {
       <SafeAreaView style={{ flex: 1, backgroundColor: bg, direction: dir }}>
         <ScrollView
           key={p}
+          automaticallyAdjustKeyboardInsets={true}
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             width: "100%",

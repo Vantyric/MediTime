@@ -41,3 +41,4 @@ yarn-error.*
 /android
 assets/*
 !assets/icon.png
+/tests/apple/QA.xcodeproj/
