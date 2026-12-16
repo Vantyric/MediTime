@@ -25,3 +25,7 @@ Additional simulator verification. From an empty English profile on iOS 27.3, en
 The intermediate local XCTest at 897d8fb timed out at Save when waiting for a scrollable button to be hittable. The revised test waits for enabled state, lets XCTest scroll on tap and additionally cold-starts after restore.
 
 Final local verification **PASS**. Verified SHA-256, extracted the delivered simulator ZIP, verified the app signature and installed that exact copy on the isolated simulator. The final XCTest passed in 101.111 seconds with 0 failures, including cold launch after restore and opening Details through to the Edit control. This does not certify GitHub-hosted execution. [Intermediate hosted retry](https://github.com/Vantyric/MediTime/actions/runs/49889970138) was queued at the reporting cutoff and uses the intermediate harness.
+
+## Hosted follow-up at 23:46 Baghdad
+
+Cancelled the superseded queued intermediate harness. [Checks on c9f25db](https://github.com/Vantyric/MediTime/actions/runs/49891622925) passed. The [first attempt](https://github.com/Vantyric/MediTime/actions/runs/49891648560/attempts/1) built and launched twice but XCTest timed out launching the app. The [unchanged retry](https://github.com/Vantyric/MediTime/actions/runs/49891648560/attempts/2) passed including the bilingual journey, checkpoint, restart and Edit assertion in 116.414 seconds, zero failures. Cause of launch timeout remains unknown. Subsequent commit updates documentation and acceptance records only.

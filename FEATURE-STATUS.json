@@ -340,6 +340,16 @@
     "decision": "PASS"
   },
   {
+    "feature": "رحلة iOS السحابية بعد التصحيح",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "GitHub",
+    "evidence": "49891648560 المحاولة الثانية 116.414 ثانية",
+    "remaining": "انتهت مهلة التشغيل في المحاولة الأولى",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
     "feature": "رحلة iOS السحابية الأولى",
     "implementation": "PASS",
     "test": "FAIL",
