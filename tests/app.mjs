@@ -138,3 +138,49 @@ console.log(JSON.stringify(await open(d,Uint8Array.from(k))))`,
   assert.deepEqual(JSON.parse(r.stdout), s);
   await assert.rejects(open(data.slice(0, -8) + "AAAAAAAA", key));
 });
+
+import { validateSnapshot } from "../core.ts";
+test("validate restored state and reject corrupt history", () => {
+  const state = JSON.parse(JSON.stringify(mark(s, e, 1)));
+  assert.deepEqual(validateSnapshot(JSON.parse(JSON.stringify(state))), state);
+  for (const bad of [
+    null,
+    { ...s, meds: [m, m] },
+    { ...s, log: { bad: e } },
+    { ...s, dark: "false" },
+    { ...s, meds: [{ ...m, photo: "https://example.org" }] },
+  ])
+    assert.throws(() => validateSnapshot(bad));
+});
+test("invalid envelope rejected before decryption", async () => {
+  await assert.rejects(
+    open("MT1.bad.data.extra", "password"),
+    /Invalid envelope/,
+  );
+});
+test("spring and fall transitions preserve local calendar days", () => {
+  const old = process.env.TZ;
+  try {
+    process.env.TZ = "America/New_York";
+    for (const [start, end, hours] of [
+      ["2026-03-07", "2026-03-09", 47],
+      ["2026-10-31", "2026-11-02", 49],
+    ]) {
+      let list = rows(
+        {
+          ...s,
+          meds: [
+            { ...m, start, end, days: [0, 1, 2, 3, 4, 5, 6], times: "08:00" },
+          ],
+        },
+        start,
+        end,
+      );
+      assert.equal(list.length, 3);
+      assert.equal(due(list[2]) - due(list[0]), hours * 3600000);
+    }
+  } finally {
+    if (old) process.env.TZ = old;
+    else delete process.env.TZ;
+  }
+});

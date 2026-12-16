@@ -160,3 +160,57 @@ export function csv(data: string[][]) {
       .join("\r\n")
   );
 }
+
+// Authentication protects the bytes. Validate the schema separately before replacement.
+export function validateSnapshot(raw: unknown): State {
+  const s = raw as State;
+  const idOK = (v: string) =>
+    typeof v === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(v);
+  const isRecord = (v: unknown) =>
+    !!v && typeof v === "object" && !Array.isArray(v);
+  if (
+    !isRecord(s) ||
+    !Array.isArray(s.meds) ||
+    !isRecord(s.log) ||
+    ![s.ready, s.ar, s.dark, s.enabled].every((v) => typeof v === "boolean")
+  )
+    throw Error("Invalid snapshot");
+  const seen = new Set<string>();
+  for (const m of s.meds) {
+    if (
+      !isRecord(m) ||
+      !idOK(m.id) ||
+      seen.has(m.id) ||
+      ![m.strength, m.group, m.name, m.dose, m.times, m.start, m.end].every(
+        (v) => typeof v === "string",
+      ) ||
+      !Array.isArray(m.days) ||
+      !valid(m) ||
+      new Set(m.days).size !== m.days.length ||
+      (m.photo !== undefined &&
+        (typeof m.photo !== "string" ||
+          m.photo.length > 1500100 ||
+          !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(m.photo)))
+    )
+      throw Error("Invalid medicine");
+    seen.add(m.id);
+  }
+  for (const [k, e] of Object.entries(s.log)) {
+    if (
+      !isRecord(e) ||
+      !idOK(e.id) ||
+      k !== key(e) ||
+      ![e.name, e.dose, e.date, e.time].every((v) => typeof v === "string") ||
+      !/^\d{4}-\d\d-\d\d$/.test(e.date) ||
+      shift(e.date, 0) !== e.date ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time) ||
+      ![0, 1, 2, 3].includes(e.status) ||
+      (e.until !== undefined &&
+        (!Number.isSafeInteger(e.until) ||
+          !Number.isFinite(new Date(e.until).getTime()))) ||
+      (e.deducted !== undefined && typeof e.deducted !== "boolean")
+    )
+      throw Error("Invalid history");
+  }
+  return s;
+}

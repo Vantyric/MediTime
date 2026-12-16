@@ -7,7 +7,7 @@ import * as P from "expo-print";
 import * as S from "expo-sharing";
 import { fromByteArray, toByteArray } from "base64-js";
 import { open, seal } from "./vault";
-import { initial, State, sync } from "./core";
+import { initial, State, sync, validateSnapshot } from "./core";
 const file = (name: string) => new File(Paths.document, name);
 let key: Uint8Array;
 export async function load(): Promise<State> {
@@ -21,7 +21,8 @@ export async function load(): Promise<State> {
   }
   key = toByteArray(raw);
   for (let name of ["data", "prev"])
-    if (file(name).exists) return open(await file(name).text(), key);
+    if (file(name).exists)
+      return validateSnapshot(await open(await file(name).text(), key));
   return initial;
 }
 export async function save(s: State) {
@@ -96,7 +97,7 @@ export async function restore(p: string) {
   if (r.canceled) return;
   let f = new File(r.assets[0].uri);
   try {
-    return await open(await f.text(), p);
+    return validateSnapshot(await open(await f.text(), p));
   } finally {
     if (f.uri.startsWith(Paths.cache.uri)) f.delete();
   }

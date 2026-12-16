@@ -20,7 +20,9 @@ export async function seal(
   );
 }
 export async function open(data: string, k: string | Uint8Array) {
-  let [v, a, b] = data.split(".");
+  const parts = data.split(".");
+  if (parts.length !== 3) throw Error("Invalid envelope");
+  let [v, a, b] = parts;
   if (v !== "MT1") throw Error();
   let n = decode(a),
     result = nacl.secretbox.open(
