@@ -1,0 +1,422 @@
+[
+  {
+    "feature": "إنشاء وتعديل وحذف",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web/iOS",
+    "evidence": "Playwright + XCTest",
+    "remaining": "التعديل اختبر في المتصفح",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تصحيح الجرعات والمخزون",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "tests/app.mjs",
+    "remaining": "منطق فقط",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "مزامنة التنبيهات وإزالة القديمة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "queue reconciliation",
+    "remaining": "يحتاج إعادة قياس على هاتف",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "مؤشر الإذن والتغطية",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "58 موعدًا بعد فتح التطبيق",
+    "remaining": "التغطية لا تعني التسليم",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "دقة الاستلام تحت القيود",
+    "implementation": "PASS",
+    "test": "BLOCKED",
+    "platform": "iOS/Android",
+    "evidence": "لم يتوفر هاتف اختبار",
+    "remaining": "البطارية والقفل وإعادة التشغيل",
+    "priority": "P0",
+    "decision": "BLOCKED"
+  },
+  {
+    "feature": "رفض كلمة مرور خاطئة وتلف الغلاف",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "vault tests",
+    "remaining": "ليس فحص واجهة",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "استرداد كتابة غير مكتملة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node/Android",
+    "evidence": "journal tests + pending copy",
+    "remaining": "ترحيل مستقل لعينة واحدة",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "حفظ واستعادة نسخة الجهاز",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "iOS/Android",
+    "evidence": "XCTest + UIAutomator",
+    "remaining": "محاكيات فقط",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "استعادة ملف MT1 من iOS قديم",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android",
+    "evidence": "منتقي Downloads وإعادة فتح",
+    "remaining": "عينة اصطناعية",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "استعادة ملف محمول عبر Files",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "iOS",
+    "evidence": "Files ثم Taken 1 / 2 بعد إعادة الفتح",
+    "remaining": "عينة واحدة",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "ترحيل شامل بين الإصدارات",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "الهاتفان",
+    "evidence": "اختبرنا حالات محددة",
+    "remaining": "مفاتيح مفقودة وتلف متزامن",
+    "priority": "P0",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "تنبيه مبكر ومتابعة وتأجيل",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "plan + snooze",
+    "remaining": "التسليم الفعلي غير محسوم",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "ملفات محلية وعزل السجل",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web/Node",
+    "evidence": "tests/journey.mjs",
+    "remaining": "قفل مشترك",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "أرشفة واستعادة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "tests/journey.mjs",
+    "remaining": "مراجعة السجلات التاريخية",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "مخزون جزئي",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web/Node",
+    "evidence": "4.5 إلى 4.25",
+    "remaining": "ثلاث منازل",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "قفل النظام وإعادة المصادقة",
+    "implementation": "PASS",
+    "test": "BLOCKED",
+    "platform": "iOS/Android",
+    "evidence": "يلزم جهاز مسجل",
+    "remaining": "لا يوجد PIN مستقل",
+    "priority": "P1",
+    "decision": "BLOCKED"
+  },
+  {
+    "feature": "تنفيذ الجدولة الشهرية والدورية",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "iOS/Android",
+    "evidence": "موجود بالكود",
+    "remaining": "لا يوجد نمط عند الحاجة",
+    "priority": "P1",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "تصدير جميع الملفات بكلمة مرور",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "المحمول",
+    "evidence": "اختبار سابق لملف واحد",
+    "remaining": "تعدد الأشخاص يحتاج فحصًا",
+    "priority": "P1",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "نسخة شخص مستقل وصور الأسرة",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "المحمول",
+    "evidence": "حاليًا النسخة شاملة",
+    "remaining": "مطلوب",
+    "priority": "P1",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "مسح شامل ومراجعة النسخ الاحتياطية للنظام",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "المحمول",
+    "evidence": "اختبار وحدات للمسح",
+    "remaining": "نسخ خارج التطبيق",
+    "priority": "P1",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "إضافة مراجعة مرتبطة بالشخص",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "اختبار عزل الزيارة",
+    "remaining": "تفاصيل مجمعة",
+    "priority": "P2",
+    "decision": "PASS"
+  },
+  {
+    "feature": "المظهر الداكن والاتجاه",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "صور واختبار الواجهة",
+    "remaining": "لم تختبر كل الأجهزة",
+    "priority": "P2",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تكبير وعرض النظام وتقليل الحركة",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "المحمول",
+    "evidence": "خيارات موجودة",
+    "remaining": "قارئات الشاشة",
+    "priority": "P2",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "تبديل التقويم الشهري",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "calendar.png",
+    "remaining": "لا شبكة كاملة للحالات",
+    "priority": "P2",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تقارير مرشحة وJSON",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "المحمول",
+    "evidence": "تنفيذ جزئي",
+    "remaining": "لم تختبر الصيغ الجديدة كلها",
+    "priority": "P2",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "مخططات وتحليل فترات مخصصة",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "الكل",
+    "evidence": "فترات ثابتة فقط",
+    "remaining": "مطلوب",
+    "priority": "P2",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "تقدير المخزون والانتهاء",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "الكل",
+    "evidence": "داخل التطبيق",
+    "remaining": "لا إشعار شراء مستقل",
+    "priority": "P2",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "مزامنة تقويم الهاتف",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "المحمول",
+    "evidence": "لا وصول لتقويم المستخدم",
+    "remaining": "يتطلب إذنًا خاصًا",
+    "priority": "P2",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "خزنة مستندات طبية",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "الكل",
+    "evidence": "صورة الدواء فقط",
+    "remaining": "تحتاج تحقق نوع ومحتوى",
+    "priority": "P3",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "OCR والباركود وQR",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "الكل",
+    "evidence": "لا استنتاج تلقائي",
+    "remaining": "محرك محلي واختبارات لغة",
+    "priority": "P3",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "Widgets والساعات والاختصارات",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "الكل",
+    "evidence": "لا أهداف أصلية جديدة",
+    "remaining": "مطلوب قرار نطاق",
+    "priority": "P3",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "توقيع الإنتاج والأجهزة",
+    "implementation": "BLOCKED",
+    "test": "BLOCKED",
+    "platform": "الهاتفان",
+    "evidence": "لا هوية توقيع متاحة",
+    "remaining": "يلزم المالك",
+    "priority": "P0",
+    "decision": "BLOCKED"
+  },
+  {
+    "feature": "تشفير واستعادة ملفين بمعرف متطابق",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "tests/app.mjs",
+    "remaining": "دون صور",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "الشهر واليوم الكبيس",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "tests/app.mjs",
+    "remaining": "يلزم فحص الجهاز",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "رحلة iOS السحابية الأولى",
+    "implementation": "PASS",
+    "test": "FAIL",
+    "platform": "GitHub",
+    "evidence": "49885333322",
+    "remaining": "توقفت عند التفاصيل بعد الاستعادة",
+    "priority": "P0",
+    "decision": "FAIL"
+  },
+  {
+    "feature": "بناء Android وتوقيع تجربة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "GitHub",
+    "evidence": "49885364490",
+    "remaining": "لا توقيع إنتاج",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "بناء وتشغيل محاكي iOS",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Xcode",
+    "evidence": "qa-pass69.log",
+    "remaining": "تثبيت الهاتف غير متاح",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "العمل دون شبكة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "tests/ui.mjs",
+    "remaining": "ذاكرة مؤقتة",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "قارئات الشاشة",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "iOS/Android",
+    "evidence": "لا دليل",
+    "remaining": "VoiceOver وTalkBack",
+    "priority": "P2",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "تسجيل حسب الحاجة",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "الكل",
+    "evidence": "مواعيد ثابتة",
+    "remaining": "يحتاج نموذجًا منفصلًا",
+    "priority": "P2",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "فحص التبعيات والأسرار",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "macOS",
+    "evidence": "SECURITY-TEST-RESULTS.md",
+    "remaining": "محدود بوقت الفحص",
+    "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "اختبار تحمل اصطناعي",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "100 و1000 دواء",
+    "remaining": "ليس حد سعة الهاتف",
+    "priority": "P1",
+    "decision": "PASS"
+  }
+]

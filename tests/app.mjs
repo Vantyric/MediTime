@@ -326,3 +326,51 @@ test("await asynchronous disk completion before promotion and return", async () 
   await persist(io, "2", decode, true);
   assert.deepEqual(files, { data: "2", prev: "1", protect: "1" });
 });
+test("monthly on the 31st skips months without that day", () => {
+  const med = {
+    ...m,
+    start: "2028-01-31",
+    end: "2028-05-31",
+    times: "08:00",
+    days: [0, 1, 2, 3, 4, 5, 6],
+    monthly: true,
+  };
+  assert.ok(valid(med));
+  const entries = rows({ ...initial, meds: [med] }, med.start, med.end);
+  assert.deepEqual(entries.map((entry) => entry.date), [
+    "2028-01-31",
+    "2028-03-31",
+    "2028-05-31",
+  ]);
+});
+test("interval stays anchored across leap day and narrower query windows", () => {
+  const med = {
+    ...m,
+    start: "2028-02-27",
+    end: "2028-03-05",
+    times: "08:00",
+    days: [0, 1, 2, 3, 4, 5, 6],
+    interval: 2,
+  };
+  assert.ok(valid(med));
+  const entries = rows({ ...initial, meds: [med] }, "2028-02-28", "2028-03-10");
+  assert.deepEqual(entries.map((entry) => entry.date), [
+    "2028-02-29",
+    "2028-03-02",
+    "2028-03-04",
+  ]);
+});
+test("portable schema 2 preserves separate profiles with overlapping IDs", async () => {
+  const data = {
+    ...mark(s, e, 1),
+    schema: 2,
+    family: [{ name: "ثانٍ", meds: [{ ...m, quantity: 0.25 }], log: {} }],
+  };
+  const password = crypto.randomUUID();
+  const sealed = await seal(data, password, crypto.getRandomValues(new Uint8Array(24)));
+  const restored = validateSnapshot(await open(sealed, password));
+  assert.deepEqual(restored, JSON.parse(JSON.stringify(data)));
+  assert.equal(restored.meds[0].stock, 4);
+  assert.equal(switchPerson(restored, 0).meds[0].stock, 5);
+  assert.throws(() => validateSnapshot({ ...restored, family: [{ ...data.family[0], log: { bad: e } }] }));
+});
