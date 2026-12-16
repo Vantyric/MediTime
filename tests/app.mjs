@@ -94,3 +94,47 @@ test("year benchmark", () => {
   assert.equal(rows(a, d, "2027-12-15").length, 14600);
   console.log("heap delta", process.memoryUsage().heapUsed - h);
 });
+test("snooze reschedules exactly once and skipped doses stay silent", async () => {
+  const later = now + 130 * 60000;
+  const a = mark(s, e, 0, later);
+  let calls = [];
+  let api = {
+    clear: async () => {
+      calls = [];
+    },
+    allowed: async () => true,
+    add: async (id, time) => calls.push(time),
+  };
+  await sync(a, api, now);
+  assert.equal(calls[0], later);
+  assert.equal(calls.length, 6);
+  await sync(mark(a, e, 3), api, now);
+  assert.equal(calls.length, 5);
+});
+test("empty stock never becomes negative or increases on correction", () => {
+  let a = mark({ ...s, meds: [{ ...m, stock: 0 }] }, e, 1);
+  assert.equal(a.meds[0].stock, 0);
+  assert.equal(mark(a, e, 2).meds[0].stock, 0);
+});
+test("device key ciphertext survives process restart", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const key = crypto.getRandomValues(new Uint8Array(32));
+  const data = await seal(s, key, crypto.getRandomValues(new Uint8Array(24)));
+  const r = spawnSync(
+    process.execPath,
+    [
+      "--experimental-strip-types",
+      "--input-type=module",
+      "-e",
+      `
+import {open} from './vault.ts'
+import {readFileSync} from 'node:fs'
+let [d,k]=JSON.parse(readFileSync(0,'utf8'))
+console.log(JSON.stringify(await open(d,Uint8Array.from(k))))`,
+    ],
+    { input: JSON.stringify([data, [...key]]), encoding: "utf8" },
+  );
+  assert.equal(r.status, 0);
+  assert.deepEqual(JSON.parse(r.stdout), s);
+  await assert.rejects(open(data.slice(0, -8) + "AAAAAAAA", key));
+});

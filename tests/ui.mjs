@@ -9,6 +9,14 @@ try {
     await p.waitForTimeout(350);
     await p.screenshot({ path: "docs/" + name + ".png" });
   };
+  await p.context().setOffline(true);
+  await p.keyboard.press("Tab");
+  if (
+    !(await p
+      .getByRole("button", { name: "English" })
+      .evaluate((el) => el === document.activeElement))
+  )
+    throw Error("Keyboard focus");
   await click("ابدأ");
   await click("＋ إضافة دواء");
   let inputs = p.getByRole("textbox");
