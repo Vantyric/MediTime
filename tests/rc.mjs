@@ -70,7 +70,10 @@ try {
   await field(7, "4");
   await tap("As needed without reminders");
   await tap("Save");
-  await p.getByRole("button", { name: "Details", exact: true }).last().click();
+  await p
+    .getByRole("textbox", { name: "Search by name or category" })
+    .fill("Optional sample");
+  await tap("Details");
   p.once("dialog", (d) => d.accept());
   await tap("Log intake now");
   await p.getByText("Taken · Manual", { exact: true }).waitFor();
