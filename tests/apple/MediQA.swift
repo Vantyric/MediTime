@@ -6,6 +6,9 @@ final class MediQA: XCTestCase {
     let b = app.buttons[name].firstMatch
     XCTAssertTrue(b.waitForExistence(timeout: 12), name)
     if !b.isHittable { app.swipeUp() }
+    let ready = XCTNSPredicateExpectation(
+      predicate: NSPredicate(format: "enabled == true AND hittable == true"), object: b)
+    XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed, name)
     b.tap()
     Thread.sleep(forTimeInterval: 0.6)
   }
@@ -36,7 +39,7 @@ final class MediQA: XCTestCase {
     tap("Privacy")
     tap("Save device copy")
     tap("Confirm")
-    XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout:10))
+    XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10))
     app.alerts.firstMatch.buttons.firstMatch.tap()
     tap("Home")
     tap("Medicines")
@@ -49,8 +52,10 @@ final class MediQA: XCTestCase {
     tap("Privacy")
     tap("Restore device copy")
     tap("Confirm")
-    XCTAssertTrue(app.staticTexts["Taken 1 / 2"].waitForExistence(timeout:10))
+    XCTAssertTrue(app.staticTexts["Taken 1 / 2"].waitForExistence(timeout: 10))
     tap("Medicines")
-    XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout:10))
+    XCTAssertTrue(app.buttons["Details"].waitForExistence(timeout: 15))
+    tap("Details")
+    XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 10))
   }
 }
