@@ -337,11 +337,10 @@ test("monthly on the 31st skips months without that day", () => {
   };
   assert.ok(valid(med));
   const entries = rows({ ...initial, meds: [med] }, med.start, med.end);
-  assert.deepEqual(entries.map((entry) => entry.date), [
-    "2028-01-31",
-    "2028-03-31",
-    "2028-05-31",
-  ]);
+  assert.deepEqual(
+    entries.map((entry) => entry.date),
+    ["2028-01-31", "2028-03-31", "2028-05-31"],
+  );
 });
 test("interval stays anchored across leap day and narrower query windows", () => {
   const med = {
@@ -354,11 +353,10 @@ test("interval stays anchored across leap day and narrower query windows", () =>
   };
   assert.ok(valid(med));
   const entries = rows({ ...initial, meds: [med] }, "2028-02-28", "2028-03-10");
-  assert.deepEqual(entries.map((entry) => entry.date), [
-    "2028-02-29",
-    "2028-03-02",
-    "2028-03-04",
-  ]);
+  assert.deepEqual(
+    entries.map((entry) => entry.date),
+    ["2028-02-29", "2028-03-02", "2028-03-04"],
+  );
 });
 test("portable schema 2 preserves separate profiles with overlapping IDs", async () => {
   const data = {
@@ -367,10 +365,190 @@ test("portable schema 2 preserves separate profiles with overlapping IDs", async
     family: [{ name: "ثانٍ", meds: [{ ...m, quantity: 0.25 }], log: {} }],
   };
   const password = crypto.randomUUID();
-  const sealed = await seal(data, password, crypto.getRandomValues(new Uint8Array(24)));
+  const sealed = await seal(
+    data,
+    password,
+    crypto.getRandomValues(new Uint8Array(24)),
+  );
   const restored = validateSnapshot(await open(sealed, password));
   assert.deepEqual(restored, JSON.parse(JSON.stringify(data)));
   assert.equal(restored.meds[0].stock, 4);
   assert.equal(switchPerson(restored, 0).meds[0].stock, 5);
-  assert.throws(() => validateSnapshot({ ...restored, family: [{ ...data.family[0], log: { bad: e } }] }));
+  assert.throws(() =>
+    validateSnapshot({
+      ...restored,
+      family: [{ ...data.family[0], log: { bad: e } }],
+    }),
+  );
+});
+import * as journal from "../journal.ts";
+test("no key creation with any surviving encrypted generation", async () => {
+  for (const file of [
+    "data",
+    "tmp",
+    "prev",
+    "protect",
+    "guard",
+    "checkpoint-next",
+    "checkpoint-prev",
+    "legacy-pending",
+  ]) {
+    const files = { [file]: "unreadable" };
+    assert.throws(() => journal.assertFresh(memory(files)));
+    assert.equal(files[file], "unreadable");
+  }
+  journal.assertFresh(memory({}));
+});
+test("checkpoint fallback preserves a verified prior copy through ENOSPC", async () => {
+  const files = { checkpoint: "broken", "checkpoint-prev": "42" };
+  const io = memory(files);
+  assert.equal(await journal.readCopy(io, decode), 42);
+  io.write = async (n) => {
+    files[n] = "truncated";
+    throw Error("ENOSPC");
+  };
+  await assert.rejects(journal.writeCopy(io, "99", decode), /ENOSPC/);
+  assert.equal(await journal.readCopy(io, decode), 42);
+  await journal.writeCopy(memory(files), "99", decode);
+  assert.equal(files["checkpoint-prev"], "42");
+  assert.equal(await journal.readCopy(io, decode), 99);
+});
+test("simulated disk full or interruption at each journal mutation", async () => {
+  for (let point = 1; point <= 7; point++) {
+    const files = { data: "42", prev: "41", protect: "40" };
+    const io = memory(files);
+    let count = 0;
+    for (const op of ["write", "move", "remove"]) {
+      const original = io[op];
+      io[op] = async (...args) => {
+        if (++count === point) {
+          if (op === "write") files[args[0]] = "{";
+          throw Error("ENOSPC");
+        }
+        return original(...args);
+      };
+    }
+    await assert.rejects(persist(io, "99", decode, true), /ENOSPC/);
+    assert.equal((await recover(io, decode)).value, 42);
+  }
+});
+
+import {
+  windowPlan,
+  localDigits,
+  activeBackup,
+  mergeProfile,
+  dateRange,
+} from "../core.ts";
+const longSchedule = {
+  ...s,
+  meds: [
+    { ...m, end: "2029-06-30", days: [0, 1, 2, 3, 4, 5, 6], times: "08:00" },
+  ],
+};
+test("60 daily slots and a distinct renewal prompt before exhaustion", () => {
+  const { slots, limited, warning } = windowPlan(longSchedule, now);
+  assert.equal(slots.length, 60);
+  assert.ok(limited && warning > now && warning < slots.at(-1));
+  assert.ok(!slots.includes(warning));
+});
+test("sparse reminders extend past one month without repeating after end", () => {
+  const x = {
+    ...longSchedule,
+    meds: [{ ...longSchedule.meds[0], monthly: true, end: "2027-03-16" }],
+  };
+  const plan = windowPlan(x, now);
+  assert.equal(plan.slots.length, 4);
+  assert.equal(day(new Date(plan.slots.at(-1))), "2027-03-16");
+  assert.equal(plan.warning, undefined);
+  assert.deepEqual(windowPlan(x, Date.parse("2027-04-01T01:00")).slots, []);
+});
+test("reboot, denied permission, regrant and long dormancy rebuild the queue", async () => {
+  const ids = new Map();
+  let allowed = true;
+  const api = {
+    clear: async () => ids.clear(),
+    pending: async () => [...ids.keys()],
+    allowed: async () => allowed,
+    remove: async (id) => ids.delete(id),
+    add: async (id, time) => ids.set(id, time),
+    renew: async (id, time) => ids.set(id, time),
+  };
+  await sync(longSchedule, api, now);
+  assert.equal(ids.size, 61);
+  const original = new Map(ids);
+  ids.clear();
+  await sync(longSchedule, api, now);
+  assert.deepEqual(ids, original);
+  allowed = false;
+  assert.equal(await sync(longSchedule, api, now), "denied");
+  assert.equal(ids.size, 0);
+  allowed = true;
+  const after = now + 100 * 86400000;
+  await sync(longSchedule, api, after);
+  assert.equal(ids.size, 61);
+  assert.ok([...ids.values()].every((x) => x > after));
+  await sync({ ...s, enabled: false }, api, after);
+  assert.equal(ids.size, 0);
+});
+test("timezone change replaces obsolete instants while preserving local hour", () => {
+  const tz = process.env.TZ;
+  try {
+    process.env.TZ = "Asia/Baghdad";
+    const first = windowPlan(longSchedule, Date.parse(d + "T00:00Z")).slots[0];
+    process.env.TZ = "Europe/London";
+    const second = windowPlan(longSchedule, Date.parse(d + "T00:00Z")).slots[0];
+    assert.equal(second - first, 10800000);
+    assert.equal(new Date(second).getHours(), 8);
+  } finally {
+    if (tz) process.env.TZ = tz;
+    else delete process.env.TZ;
+  }
+});
+test("Arabic and Persian numbers, separators and custom date boundaries", () => {
+  assert.equal(localDigits("۰۸:۳۰،١٢:٠٠"), "08:30,12:00");
+  assert.equal(localDigits("٣٫٢٥"), "3.25");
+  assert.ok(dateRange("2024-02-29", d, d));
+  assert.ok(!dateRange("2025-02-29", d, d));
+  assert.ok(!dateRange(d, "2027-01-01", d));
+});
+test("single profile export and additive import preserve household privacy", async () => {
+  const a = {
+    ...mark(s, e, 1),
+    name: "A",
+    family: [{ name: "B", meds: [], log: {} }],
+  };
+  const copy = activeBackup(a);
+  assert.equal(copy.family, undefined);
+  assert.equal(copy.enabled, false);
+  const password = crypto.randomUUID();
+  const encrypted = await seal(
+    copy,
+    password,
+    crypto.getRandomValues(new Uint8Array(24)),
+  );
+  const restored = mergeProfile(a, await open(encrypted, password), "C");
+  assert.equal(restored.family.length, 2);
+  assert.equal(restored.family[1].meds[0].stock, 4);
+  assert.deepEqual(restored.family[0], a.family[0]);
+  assert.throws(() => mergeProfile(a, copy, "B"));
+  assert.throws(() => mergeProfile(a, a, "D"));
+  assert.throws(() => validateSnapshot({ ...s, family: [{}] }));
+});
+test("wrong device key refuses read and rotation even with valid ciphertext", async () => {
+  const key = crypto.getRandomValues(new Uint8Array(32));
+  const other = crypto.getRandomValues(new Uint8Array(32));
+  const encrypted = await seal(
+    s,
+    key,
+    crypto.getRandomValues(new Uint8Array(24)),
+  );
+  const files = { data: encrypted, prev: encrypted };
+  const io = memory(files);
+  await assert.rejects(persist(io, "replacement", (text) => open(text, other)));
+  assert.deepEqual(files, { data: encrypted, prev: encrypted });
+  assert.deepEqual(
+    (await recover(io, (text) => open(text, key))).value,
+    JSON.parse(JSON.stringify(s)),
+  );
 });

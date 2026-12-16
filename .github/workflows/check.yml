@@ -24,6 +24,7 @@ jobs:
           python3 -m http.server 8157 --bind 127.0.0.1 --directory dist &
           npm run ui
           node tests/journey.mjs
+          node tests/rc.mjs
   secrets:
     runs-on: ubuntu-latest
     steps:

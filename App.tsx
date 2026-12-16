@@ -1,3 +1,5 @@
+import { ReportsScreen } from "./ReportsScreen";
+import { FamilyScreen } from "./FamilyScreen";
 import React, { useState, useEffect } from "react";
 import {
   View,
@@ -29,7 +31,9 @@ import {
   shift,
   key,
   due,
-  csv,
+  activeBackup,
+  mergeProfile,
+  localDigits,
   switchPerson,
   Visit,
   validateSnapshot,
@@ -61,11 +65,16 @@ export default function App() {
     [reduced, reduce] = useState(false),
     [familyName, rename] = useState(""),
     [period, range] = useState(0),
+    [custom, setCustom] = useState<[string, string]>(),
+    [loadError, failLoad] = useState(false),
+    [importName, setImportName] = useState(""),
     [stock, refill] = useState(""),
     [alerts, reportAlerts] = useState<{
       allowed: boolean;
       count: number;
       last?: number;
+      background?: boolean;
+      renewal?: boolean;
     }>(),
     [showArchive, archive] = useState(false),
     [filter, filterBy] = useState(""),
@@ -78,7 +87,10 @@ export default function App() {
       done: false,
       lead: 30,
     });
-  const s = state.auto ? { ...state, dark: scheme === "dark" } : state;
+  const s = React.useMemo(
+    () => (state.auto ? { ...state, dark: scheme === "dark" } : state),
+    [state, scheme],
+  );
   const writing = React.useRef(false);
   const [checkpointReady, setReady] = useState(false);
   const authorize = async () => !s.biometric || D.authenticate("MediTime");
@@ -94,6 +106,8 @@ export default function App() {
       );
   }
   const replace = (x: State) => {
+    setCustom(undefined);
+    range(0);
     edit(blank());
     search("");
     filterBy("");
@@ -158,6 +172,7 @@ export default function App() {
     page(i);
     refill("");
     pass("");
+    setImportName("");
     more(30);
   }
   function confirm(v: string, f: () => void) {
@@ -222,8 +237,10 @@ export default function App() {
           );
         lock(false);
       })
-      .catch(() => note("Storage unavailable • تعذر فتح البيانات"));
-    let id = setInterval(() => time(Date.now()), 30000);
+      .catch(() => failLoad(true));
+    const id = setInterval(() => {
+      if (AppState.currentState === "active") time(Date.now());
+    }, 30000);
     return () => {
       clearInterval(id);
       sub.remove();
@@ -261,6 +278,7 @@ export default function App() {
       accessibilityRole="button"
       accessibilityLabel={v}
       disabled={busy}
+      accessibilityState={{ disabled: busy, selected: on }}
       key={v}
       onPress={() =>
         Promise.resolve()
@@ -312,9 +330,12 @@ export default function App() {
       <TextInput
         accessibilityLabel={v}
         secureTextEntry={secure}
+        accessibilityLanguage={s.ar ? "ar" : "en"}
         style={{
           padding: 13,
-          fontSize: 18,
+          fontSize: s.senior ? 22 : 18,
+          minHeight: s.senior ? 60 : 48,
+          writingDirection: dir,
           backgroundColor: bg,
           color: ink,
           borderRadius: 12,
@@ -343,8 +364,12 @@ export default function App() {
       p === 4 || p === 6
         ? rows(
             s,
-            p === 6 && period ? shift(today, 1 - period) : "0001-01-01",
-            today,
+            p === 6 && custom
+              ? custom[0]
+              : p === 6 && period
+                ? shift(today, 1 - period)
+                : "0001-01-01",
+            p === 6 && custom ? custom[1] : today,
             now,
           )
             .filter(
@@ -355,17 +380,12 @@ export default function App() {
             .reverse()
         : p === 3
           ? rows(s, start, end, now)
-          : rows(s, today, today, now),
-    [s, p, start, end, now, period, filter, today],
+          : p === 0 || p === 1
+            ? rows(s, today, today, now)
+            : [],
+    [s, p, start, end, now, period, filter, today, custom],
   );
-  let taken = data.filter((e) => e.status === 1).length,
-    total = data.filter((e) => e.status).length;
-  let report = [
-    s.ar
-      ? ["التاريخ", "الوقت", "الدواء", "الجرعة", "الحالة"]
-      : ["Date", "Time", "Medicine", "Dose", "Status"],
-    ...data.map((e) => [e.date, e.time, e.name, e.dose, states[e.status]]),
-  ];
+  const taken = data.filter((e) => e.status === 1).length;
   const upcoming = React.useMemo(
     () =>
       p === 0
@@ -399,6 +419,8 @@ export default function App() {
         : "")
     : "";
   const activate = (x: State) => {
+    setCustom(undefined);
+    range(0);
     edit(blank());
     search("");
     filterBy("");
@@ -429,6 +451,27 @@ export default function App() {
     "للتنظيم فقط. لا تعتمد على التنبيه وحده. اتبع تعليمات الطبيب أو الصيدلي. التطبيق لا يصف جرعات ولا يغني عن الاستشارة الطبية.",
     "For organization only. Do not rely on reminders alone. Follow your clinician or pharmacist. This app does not prescribe or replace medical advice.",
   );
+  if (loadError)
+    return (
+      <SafeAreaProvider>
+        <SafeAreaView
+          style={{
+            flex: 1,
+            padding: 24,
+            backgroundColor: bg,
+            justifyContent: "center",
+          }}
+        >
+          {l("تعذر فتح السجل • Storage unavailable", 22)}
+          {l(
+            "افتح قفل الجهاز وتحقق من المساحة ثم أعد فتح التطبيق. لا تحذف التطبيق. عند فقدان المفتاح استعد ملفًا مشفرًا مستقلًا على جهاز آخر.",
+          )}
+          {l(
+            "Unlock the device, check free space and reopen. Do not uninstall. If the key is lost, restore a portable backup on another device.",
+          )}
+        </SafeAreaView>
+      </SafeAreaProvider>
+    );
   if (blocked)
     return (
       <SafeAreaProvider>
@@ -467,7 +510,14 @@ export default function App() {
             paddingBottom: 70,
           }}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View
+            style={{
+              flexWrap: "wrap",
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
             <Image
               source={require("./assets/icon.png")}
               style={{ width: 50, height: 50, borderRadius: 16 }}
@@ -484,7 +534,7 @@ export default function App() {
               ),
               14,
             )}
-          {!!msg && l(msg)}
+          {!!msg && <View accessibilityLiveRegion="polite">{l(msg)}</View>}
           {!s.ready ? (
             box(
               l(t("مواعيدك في مكان واحد", "Your schedule in one place"), 25),
@@ -865,11 +915,13 @@ export default function App() {
                   ),
                   input(t("كمية التعبئة", "Refill quantity"), stock, refill),
                   b(t("إضافة للمخزون", "Add stock"), () => {
-                    if (!(Number(stock) > 0)) throw Error();
+                    if (!(Number(localDigits(stock)) > 0)) throw Error();
                     return save(
                       change(s, m.id, {
                         ...m,
-                        stock: Number((m.stock + Number(stock)).toFixed(3)),
+                        stock: Number(
+                          (m.stock + Number(localDigits(stock))).toFixed(3),
+                        ),
                       }),
                       5,
                     );
@@ -1025,11 +1077,14 @@ export default function App() {
                     () => {
                       let x = {
                         ...m,
-                        times: m.times.replace(/،/g, ",").replace(/ /g, ""),
-                        quantity: Number(m.quantity ?? 1),
-                        interval: Number(m.interval ?? 1),
-                        stock: Number(m.stock),
-                        low: Number(m.low),
+                        times: localDigits(m.times).replace(/ /g, ""),
+                        start: localDigits(m.start),
+                        end: localDigits(m.end),
+                        expires: m.expires && localDigits(m.expires),
+                        quantity: Number(localDigits(String(m.quantity ?? 1))),
+                        interval: Number(localDigits(String(m.interval ?? 1))),
+                        stock: Number(localDigits(String(m.stock))),
+                        low: Number(localDigits(String(m.low))),
                       };
                       if (
                         !valid(x) ||
@@ -1060,153 +1115,51 @@ export default function App() {
                   (s.movements ?? []).length > limit &&
                     b(t("المزيد", "More"), () => more(limit + 30)),
                 )}
-              {p === 6 &&
-                box(
-                  l(
-                    t("الالتزام", "Adherence") +
-                      " · " +
-                      (total ? Math.round((taken * 100) / total) + "%" : "—"),
-                    24,
-                  ),
-                  l(
-                    t(
-                      "مأخوذة من الجرعات المحسومة",
-                      "Taken out of resolved doses",
-                    ) +
-                      " " +
-                      taken +
-                      "/" +
-                      total,
-                  ),
-                  l(
-                    t(
-                      "تُصنف الجرعة فائتة بعد ساعة لأغراض السجل فقط. التقارير غير مشفرة.",
-                      "Unmarked doses count as missed after one hour for reporting only. Reports are unencrypted.",
-                    ),
-                  ),
-                  row(
-                    ...[0, 1, 7, 30].map((i) =>
-                      b(
-                        i ? String(i) + t(" يوم", " days") : t("الكل", "All"),
-                        () => range(i),
-                        period === i,
-                      ),
-                    ),
-                  ),
-                  row(
-                    ...s.meds.map((x) =>
-                      b(
-                        x.name,
-                        () => filterBy(filter === x.id ? "" : x.id),
-                        filter === x.id,
-                      ),
-                    ),
-                  ),
-                  ...states.map((v, i) =>
-                    l(v + " · " + data.filter((e) => e.status === i).length),
-                  ),
-                  l(
-                    current +
-                      " · " +
-                      today +
-                      " · " +
-                      t(
-                        "السجل لا يثبت التناول الفعلي",
-                        "Records do not prove intake",
-                      ),
-                    15,
-                  ),
-                  ...report.slice(1, 4).map((r) => l(r.join(" · "), 14)),
-                  b("JSON", () =>
-                    share(
-                      "report.json",
-                      JSON.stringify({ generated: today, entries: report }),
-                    ),
-                  ),
-                  b("CSV", () => share("report.csv", csv(report))),
-                  !web &&
-                    b("PDF", () =>
-                      share(
-                        "pdf",
-                        '<html dir="' +
-                          dir +
-                          '"><meta charset="utf-8"><body><table>' +
-                          report
-                            .map(
-                              (r) =>
-                                "<tr>" +
-                                r
-                                  .map(
-                                    (v) =>
-                                      "<td>" +
-                                      v
-                                        .replaceAll("&", "&amp;")
-                                        .replaceAll("<", "&lt;") +
-                                      "</td>",
-                                  )
-                                  .join("") +
-                                "</tr>",
-                            )
-                            .join("") +
-                          "</table></body></html>",
-                      ),
-                    ),
-                )}
-              {p === 11 &&
-                box(
-                  l(current, 22),
-                  l(
-                    t(
-                      "ملفات محلية مشتركة تحت قفل الجهاز نفسه. تنبيهات الجميع عامة.",
-                      "Shared local profiles under one device lock. Alerts cover everyone.",
-                    ),
-                  ),
-                  ...(s.family ?? []).map((x, i) =>
-                    row(
-                      b(x.name || t("أنا", "Me"), () =>
-                        activate(switchPerson(s, i)),
-                      ),
-                      b(
-                        t("حذف ", "Delete ") + (x.name || t("أنا", "Me")),
-                        async () => {
-                          if (await authorize())
-                            confirm(
-                              t(
-                                "حذف هذا الملف وسجلّه؟",
-                                "Delete this profile and history?",
-                              ),
-                              () =>
-                                save({
-                                  ...s,
-                                  family: s.family?.filter((_, j) => j !== i),
-                                }),
-                            );
-                        },
-                      ),
-                    ),
-                  ),
-                  input(t("اسم جديد", "New name"), familyName, rename),
-                  b(
-                    t("إنشاء وفتح", "Create and switch"),
-                    () => {
-                      const name = familyName.trim();
-                      if (
-                        !name ||
-                        name === current ||
-                        s.family?.some((x) => x.name === name)
-                      )
-                        throw Error();
-                      const family = [
-                        ...(s.family ?? []),
-                        { name, meds: [], log: {} },
-                      ];
-                      return activate(
-                        switchPerson({ ...s, family }, family.length - 1),
-                      );
-                    },
-                    true,
-                  ),
-                )}
+              {p === 6 && (
+                <ReportsScreen
+                  {...{
+                    s,
+                    current,
+                    t,
+                    b,
+                    l,
+                    row,
+                    box,
+                    input,
+                    states,
+                    data,
+                    period,
+                    range,
+                    filter,
+                    filterBy,
+                    share,
+                    today,
+                    dir,
+                    custom,
+                    setCustom,
+                  }}
+                />
+              )}
+              {p === 11 && (
+                <FamilyScreen
+                  {...{
+                    s,
+                    current,
+                    t,
+                    b,
+                    l,
+                    row,
+                    box,
+                    input,
+                    activate,
+                    authorize,
+                    confirm,
+                    save,
+                    familyName,
+                    rename,
+                  }}
+                />
+              )}
               {p === 12 && (
                 <View key={visit.id}>
                   {box(
@@ -1215,10 +1168,10 @@ export default function App() {
                       appointment({ ...visit, name: v }),
                     ),
                     input("YYYY-MM-DD", visit.date, (v) =>
-                      appointment({ ...visit, date: v }),
+                      appointment({ ...visit, date: localDigits(v) }),
                     ),
                     input("HH:mm", visit.time, (v) =>
-                      appointment({ ...visit, time: v }),
+                      appointment({ ...visit, time: localDigits(v) }),
                     ),
                     input(
                       t(
@@ -1301,8 +1254,8 @@ export default function App() {
                     ),
                   l(
                     t(
-                      "افتح التطبيق يومياً وبعد تغيير المنطقة الزمنية لتحديث أقرب 60 تذكيراً خلال 30 يوماً. قد تمنع قيود النظام وصول التنبيه.",
-                      "Open daily and after time zone changes to refresh up to 60 reminders over 30 days. System limits may block delivery.",
+                      "تُحجز أقرب 60 لحظة. افتح التطبيق يوميًا وبعد السفر أو إعادة التشغيل. قد يوقف النظام التنبيهات أو يؤجل التجديد.",
+                      "Queues the next 60 times. Open daily, after travel and after reboot. The system may delay renewal or block alerts.",
                     ),
                   ),
                   b(titles[8], () => nav(8)),
@@ -1319,6 +1272,33 @@ export default function App() {
                   !web &&
                     box(
                       l(coverage || t("تعذرت القراءة", "Unknown")),
+                      s.enabled &&
+                        l(
+                          alerts?.background
+                            ? t(
+                                "التجديد بالخلفية مسجّل",
+                                "Background refresh registered",
+                              )
+                            : t(
+                                "التجديد بالخلفية غير متاح",
+                                "Background refresh unavailable",
+                              ),
+                          15,
+                        ),
+                      alerts?.renewal &&
+                        l(
+                          t(
+                            "تنبيه تجديد التغطية مجدول",
+                            "Coverage warning scheduled",
+                          ),
+                          15,
+                        ),
+                      s.enabled &&
+                        b(
+                          t("تحديث التذكيرات الآن", "Refresh reminders now"),
+                          () => refresh(s, true),
+                        ),
+
                       b(
                         t(
                           "تنبيه تجريبي بعد 10 ثوان",
@@ -1468,7 +1448,45 @@ export default function App() {
                     ),
                   !web &&
                     pw.length >= 12 &&
+                    input(
+                      t(
+                        "اسم جديد لاستيراد شخص دون استبدال",
+                        "New name to import without replacing",
+                      ),
+                      importName,
+                      setImportName,
+                    ),
+                  !web &&
+                    pw.length >= 12 &&
+                    importName.trim() !== "" &&
+                    b(
+                      t("استيراد شخص مستقل", "Import one profile"),
+                      async () => {
+                        if (!(await authorize())) return;
+                        const copy = await D.restore(pw);
+                        if (!copy) return;
+                        const merged = mergeProfile(s, copy, importName);
+                        confirm(
+                          t(
+                            "إضافة ملف محلي مع تذكيراته؟",
+                            "Add local profile including its reminders?",
+                          ),
+                          () => save(merged, 11, false, true),
+                        );
+                      },
+                    ),
+                  !web &&
+                    pw.length >= 12 &&
                     row(
+                      b(
+                        t("نسخة للشخص الحالي فقط", "Back up current person"),
+                        async () => {
+                          if (await authorize()) {
+                            await D.backup(activeBackup(s), pw);
+                            pass("");
+                          }
+                        },
+                      ),
                       b(t("نسخ مشفر", "Encrypted backup"), async () => {
                         if (!(await authorize())) return;
                         await D.backup(s, pw);

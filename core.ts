@@ -107,7 +107,7 @@ export function valid(m: Med) {
     m.end <= shift(m.start, 3660) &&
     [m.stock, m.low, m.quantity ?? 1].every(amountOK) &&
     (m.quantity ?? 1) > 0 &&
-    (!m.interval ||
+    (m.interval === undefined ||
       (Number.isSafeInteger(m.interval) &&
         m.interval >= 1 &&
         m.interval <= 3660)) &&
@@ -234,7 +234,7 @@ export function change(s: State, id: string, m?: Med, now = Date.now()) {
     meds: [...s.meds.filter((x) => x.id !== id), ...(m ? [m] : [])],
   };
 }
-export function plan(s: State, now = Date.now()) {
+export function plan(s: State, now = Date.now(), horizon = 30) {
   const d = day(new Date(now)),
     times = new Set<number>();
   function insert(ms: number) {
@@ -244,7 +244,12 @@ export function plan(s: State, now = Date.now()) {
     const active = new Set(
       p.meds.filter((x) => !x.paused && !x.archived).map((x) => x.id),
     );
-    for (const e of rows({ ...s, ...p }, shift(d, -1), shift(d, 30), now)) {
+    for (const e of rows(
+      { ...s, ...p },
+      shift(d, -1),
+      shift(d, horizon),
+      now,
+    )) {
       if (e.status || !active.has(e.id)) continue;
       const ms = due(e);
       insert(ms);
@@ -252,7 +257,7 @@ export function plan(s: State, now = Date.now()) {
       if (s.follow) insert(ms + s.follow * 60000);
     }
     for (const v of p.visits ?? [])
-      if (!v.done && v.date <= shift(d, 30)) {
+      if (!v.done && v.date <= shift(d, horizon)) {
         const ms = Date.parse(v.date + "T" + v.time);
         insert(ms);
         insert(ms - v.lead * 60000);
@@ -260,12 +265,58 @@ export function plan(s: State, now = Date.now()) {
   }
   return [...times].sort((a, b) => a - b);
 }
+// Keep only the nearest requests on the OS. A separate generic reminder
+// prompts renewal before remaining entries fall outside this window.
+export function windowPlan(s: State, now = Date.now()) {
+  let times = plan(s, now);
+  const profiles = [person(s), ...(s.family ?? [])];
+  const extendsBeyond = (days: number) => {
+    const edge = shift(day(new Date(now)), days);
+    return profiles.some(
+      (p) =>
+        p.meds.some((m) => !m.archived && !m.paused && m.end > edge) ||
+        p.visits?.some((v) => !v.done && v.date > edge),
+    );
+  };
+  let days = 30;
+  // Expand only sparse calendars. Never generate a decade of dense history.
+  if (times.length <= 60 && extendsBeyond(days)) {
+    days = 366;
+    times = plan(s, now, days);
+  }
+  const limited = times.length > 60;
+  const slots = times.slice(0, 60);
+  const last = slots.at(-1);
+  const more = limited || extendsBeyond(days);
+  const edge =
+    last ?? new Date(shift(day(new Date(now)), days) + "T12:00").getTime();
+  const span = edge - (slots[0] ?? now);
+  let warning = more
+    ? edge - Math.min(86400000, Math.max(60000, Math.floor(span / 4)))
+    : undefined;
+  // Do not compete with a scheduled dose. Dense minute-by-minute queues
+  // can still use an off-minute instant.
+  if (warning && slots.includes(warning)) warning -= 30000;
+  if (warning && warning <= now && edge > now + 20000) warning = edge - 15000;
+  return {
+    slots,
+    limited,
+    warning: warning && warning > now ? warning : undefined,
+  };
+}
+export function localDigits(text: string) {
+  return text
+    .replace(/[٠-٩۰-۹]/g, (ch) => String(ch.charCodeAt(0) % 16))
+    .replaceAll("٫", ".")
+    .replaceAll("،", ",");
+}
 export async function sync(
   s: State,
   api: {
     clear: () => Promise<unknown>;
     allowed: () => Promise<boolean>;
     add: (id: string, time: number) => Promise<unknown>;
+    renew?: (id: string, time: number) => Promise<unknown>;
     pending?: () => Promise<string[]>;
     remove?: (id: string) => Promise<unknown>;
   },
@@ -279,7 +330,7 @@ export async function sync(
     await api.clear();
     return "denied";
   }
-  const times = plan(s, now);
+  const { slots: times, limited, warning } = windowPlan(s, now);
   const desired = new Map(
     times
       .slice(0, 60)
@@ -288,6 +339,11 @@ export async function sync(
           ["mt-" + Number(s.ar) + Number(!!s.silent) + "-" + ms, ms] as const,
       ),
   );
+  if (warning && api.renew)
+    desired.set(
+      "renew-" + Number(s.ar) + Number(!!s.silent) + "-" + warning,
+      warning,
+    );
   let failed = false;
   if (api.pending && api.remove) {
     for (const id of await api.pending()) {
@@ -302,12 +358,15 @@ export async function sync(
   } else await api.clear();
   for (const [id, ms] of desired)
     try {
-      await api.add(id, ms);
+      await (id.startsWith("renew-") && api.renew ? api.renew : api.add)(
+        id,
+        ms,
+      );
     } catch {
       failed = true;
     }
   if (failed) throw Error("Partial reminder refresh");
-  return times.length > 60 ? "limit" : "";
+  return limited ? "limit" : "";
 }
 export function csv(data: string[][]) {
   return (
@@ -351,7 +410,14 @@ export function validateSnapshot(raw: unknown): State {
   if (s.family !== undefined) {
     if (!Array.isArray(s.family)) throw Error();
     for (const p of s.family) {
-      if (!p || p === s || "family" in p) throw Error();
+      if (
+        !p ||
+        p === s ||
+        "family" in p ||
+        !Array.isArray(p.meds) ||
+        !isRecord(p.log)
+      )
+        throw Error();
       validateSnapshot({ ...initial, ...p });
     }
   }
@@ -425,4 +491,37 @@ export function validateSnapshot(raw: unknown): State {
       throw Error("Invalid history");
   }
   return s;
+}
+
+export function activeBackup(s: State): State {
+  return validateSnapshot({
+    ...initial,
+    ...person(s),
+    ar: s.ar,
+    dark: s.dark,
+    ready: true,
+    schema: 2,
+  });
+}
+export function mergeProfile(s: State, copy: State, name: string): State {
+  const checked = validateSnapshot(copy);
+  const label = name.trim();
+  if (
+    !label ||
+    checked.family?.length ||
+    label === s.name ||
+    s.family?.some((x) => x.name === label)
+  )
+    throw Error("Choose a unique profile and a single-person file");
+  return validateSnapshot({
+    ...s,
+    family: [...(s.family ?? []), { ...person(checked), name: label }],
+  });
+}
+export function dateRange(from: string, to: string, today: string) {
+  return (
+    [from, to].every((x) => /^\d{4}-\d\d-\d\d$/.test(x) && shift(x, 0) === x) &&
+    from <= to &&
+    to <= today
+  );
 }

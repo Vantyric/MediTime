@@ -2,13 +2,14 @@
   "name": "meditime",
   "description": "MediTime",
   "license": "MIT",
-  "version": "0.2.0",
+  "version": "1.0.0-rc.1",
   "repository": "https://github.com/Vantyric/MediTime",
   "main": "index.ts",
   "dependencies": {
     "@noble/hashes": "^2.5.0",
     "base64-js": "^1.5.1",
     "expo": "~58.1.3",
+    "expo-background-task": "~58.0.14",
     "expo-crypto": "~58.0.9",
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.18",
@@ -20,6 +21,7 @@
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-task-manager": "~58.0.15",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -40,11 +42,21 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "node --experimental-strip-types --test tests/app.mjs",
-    "ui": "node tests/ui.mjs"
+    "ui": "node tests/ui.mjs",
+    "postinstall": "node scripts/offline-worker.mjs"
   },
   "overrides": {
     "@expo/fingerprint": {
       "minimatch": "11.0.13"
+    }
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-background-task"
+        ]
+      }
     }
   }
 }

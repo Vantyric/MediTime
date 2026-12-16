@@ -10,7 +10,15 @@ import { open, seal } from "./vault";
 import { initial, State, sync, validateSnapshot } from "./core";
 const file = (name: string) => new File(Paths.document, name);
 import * as Auth from "expo-local-authentication";
-import { persist, recover, Store } from "./journal";
+import {
+  assertFresh,
+  copies,
+  readCopy,
+  writeCopy,
+  persist,
+  recover,
+  Store,
+} from "./journal";
 export async function authenticate(prompt: string) {
   return (await Auth.authenticateAsync({ promptMessage: prompt })).success;
 }
@@ -31,24 +39,14 @@ let key: Uint8Array;
 export async function load(): Promise<State> {
   let raw = await K.getItemAsync("meditime");
   if (!raw) {
-    if (
-      [
-        "data",
-        "prev",
-        "tmp",
-        "protect",
-        "guard",
-        "checkpoint",
-        "checkpoint-prev",
-      ].some(io.exists)
-    )
-      throw Error();
+    assertFresh(io);
     raw = fromByteArray(C.getRandomBytes(32));
     await K.setItemAsync("meditime", raw, {
       keychainAccessible: K.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
   }
   key = toByteArray(raw);
+  if (key.length !== 32) throw Error("Invalid key");
   const result = await recover(io, decode);
   // An interrupted legacy write may have a different authenticated generation.
   if (
@@ -86,7 +84,8 @@ export async function save(s: State, protect = false) {
       await io.remove(n);
 }
 export async function status() {
-  const pending = (await N.getAllScheduledNotificationsAsync())
+  const requests = await N.getAllScheduledNotificationsAsync();
+  const pending = requests
     .map((r) => r.identifier)
     .filter((x) => x.startsWith("mt-"))
     .map((x) => Number(x.split("-").pop()))
@@ -94,6 +93,8 @@ export async function status() {
   return {
     allowed: (await N.getPermissionsAsync()).granted,
     count: pending.length,
+    background: await available().catch(() => false),
+    renewal: requests.some((r) => r.identifier.startsWith("renew-")),
     last: pending.at(-1),
   };
 }
@@ -118,7 +119,13 @@ N.setNotificationHandler({
 });
 let pending: Promise<string> = Promise.resolve("");
 export function schedule(s: State, ask = false) {
-  pending = pending.catch(() => "").then(() => run(s, ask));
+  pending = pending
+    .catch(() => "")
+    .then(async () => {
+      const result = await run(s, ask);
+      await register(s.enabled && result !== "denied").catch(() => {});
+      return result;
+    });
   return pending;
 }
 async function run(s: State, ask = false) {
@@ -136,26 +143,34 @@ async function run(s: State, ask = false) {
     });
     await N.requestPermissionsAsync();
   }
+  const sendReminder = (identifier: string, date: number) =>
+    N.scheduleNotificationAsync({
+      identifier,
+      content: {
+        title: "MediTime",
+        body: identifier.startsWith("renew-")
+          ? s.ar
+            ? "افتح دوائي لتجديد التذكيرات"
+            : "Open MediTime to renew reminders"
+          : s.ar
+            ? "تحقق من جدولك"
+            : "Check your schedule",
+        sound: s.silent ? false : "default",
+      },
+      trigger: {
+        type: N.SchedulableTriggerInputTypes.DATE,
+        date,
+        channelId: s.silent ? "quiet" : "default",
+      },
+    });
   return sync(s, {
     pending: async () =>
       (await N.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
     remove: N.cancelScheduledNotificationAsync,
     clear: N.cancelAllScheduledNotificationsAsync,
     allowed: async () => (await N.getPermissionsAsync()).granted,
-    add: (identifier, date) =>
-      N.scheduleNotificationAsync({
-        identifier,
-        content: {
-          title: "MediTime",
-          body: s.ar ? "تحقق من جدولك" : "Check your schedule",
-          sound: s.silent ? false : "default",
-        },
-        trigger: {
-          type: N.SchedulableTriggerInputTypes.DATE,
-          date,
-          channelId: s.silent ? "quiet" : "default",
-        },
-      }),
+    add: sendReminder,
+    renew: sendReminder,
   });
 }
 async function share(f: File) {
@@ -186,23 +201,59 @@ export async function restore(p: string) {
     if (f.uri.startsWith(Paths.cache.uri)) f.delete();
   }
 }
-export const hasCheckpoint = () =>
-  io.exists("checkpoint") || io.exists("checkpoint-prev");
+export const hasCheckpoint = () => copies.some(io.exists);
 export async function checkpoint(s: State) {
-  const text = await seal({ ...s, schema: 2 }, key, C.getRandomBytes(24));
-  await io.write("checkpoint-next", text);
-  await decode(await io.read("checkpoint-next"));
-  if (io.exists("checkpoint")) {
-    await io.remove("checkpoint-prev");
-    await io.move("checkpoint", "checkpoint-prev");
-  }
-  await io.move("checkpoint-next", "checkpoint");
-}
-export async function readCheckpoint() {
-  return decode(
-    await io.read(io.exists("checkpoint") ? "checkpoint" : "checkpoint-prev"),
+  await writeCopy(
+    io,
+    await seal(
+      validateSnapshot({ ...s, schema: 2 }),
+      key,
+      C.getRandomBytes(24),
+    ),
+    decode,
   );
 }
+export const readCheckpoint = () => readCopy(io, decode);
 
 export const hasLegacy = () => io.exists("legacy-pending");
 export const legacy = async () => decode(await io.read("legacy-pending"));
+
+import * as Background from "expo-background-task";
+import * as Task from "expo-task-manager";
+const taskName = "meditime-refresh-v1";
+async function available() {
+  return (
+    (await Background.getStatusAsync()) ===
+      Background.BackgroundTaskStatus.Available &&
+    (await Task.isTaskRegisteredAsync(taskName))
+  );
+}
+async function register(enabled: boolean) {
+  const active = await Task.isTaskRegisteredAsync(taskName);
+  if (!enabled && active) await Background.unregisterTaskAsync(taskName);
+  if (
+    enabled &&
+    !active &&
+    (await Background.getStatusAsync()) ===
+      Background.BackgroundTaskStatus.Available
+  )
+    await Background.registerTaskAsync(taskName, { minimumInterval: 360 });
+}
+// Read only the committed generation. Locked or missing key never rotates data.
+Task.defineTask(taskName, async () => {
+  try {
+    pending = pending
+      .catch(() => "")
+      .then(async () => {
+        const raw = await K.getItemAsync("meditime");
+        if (!raw) throw Error();
+        const text = await io.read("data");
+        const state = validateSnapshot(await open(text, toByteArray(raw)));
+        return run(state);
+      });
+    await pending;
+    return Background.BackgroundTaskResult.Success;
+  } catch {
+    return Background.BackgroundTaskResult.Failed;
+  }
+});

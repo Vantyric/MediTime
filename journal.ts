@@ -51,3 +51,58 @@ export async function persist(
   await io.move("tmp", "data");
   if (erase) for (const n of ["prev", "protect", "guard"]) await io.remove(n);
 }
+
+// A missing Keychain item must never silently orphan even a staging file.
+export const copies = ["checkpoint", "checkpoint-prev", "checkpoint-next"];
+export function assertFresh(io: Store) {
+  if (
+    [
+      "data",
+      "tmp",
+      "prev",
+      "guard",
+      "protect",
+      "legacy-pending",
+      ...copies,
+    ].some(io.exists)
+  )
+    throw Error("Device key unavailable");
+}
+async function bestCopy<T>(io: Store, decode: (text: string) => Promise<T>) {
+  for (const name of copies) {
+    if (!io.exists(name)) continue;
+    try {
+      return { name, value: await decode(await io.read(name)) };
+    } catch {
+      continue;
+    }
+  }
+  throw Error("No readable checkpoint");
+}
+export async function readCopy<T>(
+  io: Store,
+  decode: (text: string) => Promise<T>,
+) {
+  return (await bestCopy(io, decode)).value;
+}
+export async function writeCopy(
+  io: Store,
+  text: string,
+  decode: (text: string) => Promise<unknown>,
+) {
+  const current = copies.some(io.exists)
+    ? await bestCopy(io, decode)
+    : undefined;
+  if (current?.name === "checkpoint-next") {
+    await io.remove("checkpoint");
+    await io.move("checkpoint-next", "checkpoint");
+    current.name = "checkpoint";
+  }
+  await io.write("checkpoint-next", text);
+  await decode(await io.read("checkpoint-next"));
+  if (current?.name === "checkpoint") {
+    await io.remove("checkpoint-prev");
+    await io.move("checkpoint", "checkpoint-prev");
+  } else await io.remove("checkpoint");
+  await io.move("checkpoint-next", "checkpoint");
+}
