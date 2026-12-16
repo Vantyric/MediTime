@@ -594,3 +594,17 @@ test("legacy zero interval remains readable, new forms refuse it", () => {
   assert.ok(!valid(old));
   assert.equal(validateSnapshot({ ...s, meds: [old] }).meds[0].interval, 0);
 });
+test("permission prompt resume preserves a requested test but erasure clears it", async () => {
+  const ids = new Set(["test", "mt-00-123", "renew-00-345"]);
+  const api = {
+    clear: async () => ids.clear(),
+    pending: async () => [...ids],
+    remove: async (id) => ids.delete(id),
+    allowed: async () => true,
+    add: async () => {},
+  };
+  await sync({ ...initial, ready: true }, api, now);
+  assert.deepEqual([...ids], ["test"]);
+  await sync(initial, api, now);
+  assert.equal(ids.size, 0);
+});

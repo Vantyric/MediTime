@@ -10,6 +10,7 @@ try {
     await p.screenshot({ path: "docs/" + name + ".png" });
   };
   await p.context().setOffline(true);
+  await p.getByRole("button", { name: "English", disabled: false }).waitFor();
   await p.keyboard.press("Tab");
   if (
     !(await p

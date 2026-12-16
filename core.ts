@@ -391,7 +391,12 @@ export async function sync(
   now = Date.now(),
 ) {
   if (!s.enabled) {
-    await api.clear();
+    // Returning from the permission prompt also runs reconciliation.
+    // A test explicitly requested from Settings is independent of the schedule.
+    if (s.ready && api.pending && api.remove) {
+      for (const id of await api.pending())
+        if (id !== "test") await api.remove(id);
+    } else await api.clear();
     return "";
   }
   if (!(await api.allowed())) {
