@@ -184,3 +184,132 @@ test("spring and fall transitions preserve local calendar days", () => {
     else delete process.env.TZ;
   }
 });
+import { recover, persist } from "../journal.ts";
+import { plan, switchPerson } from "../core.ts";
+function memory(files) {
+  return {
+    exists: (n) => n in files,
+    read: async (n) => files[n],
+    write: (n, t) => (files[n] = t),
+    remove: (n) => delete files[n],
+    move: (n, k) => {
+      files[k] = files[n];
+      delete files[n];
+    },
+  };
+}
+const decode = async (v) => JSON.parse(v);
+test("corrupt primary never overwrites previous", async () => {
+  let files = { data: "bad", prev: "42" },
+    io = memory(files);
+  assert.equal((await recover(io, decode)).value, 42);
+  await persist(io, "43", decode, true);
+  assert.equal(files.protect, "42");
+  assert.equal(files.prev, "42");
+  assert.equal(files.data, "43");
+});
+test("interrupted promotion rolls back", async () => {
+  let io = memory({ data: "42" }),
+    move = io.move;
+  io.move = (a, b) => {
+    if (a === "tmp") throw Error();
+    move(a, b);
+  };
+  await assert.rejects(persist(io, "99", decode));
+  assert.equal((await recover(io, decode)).value, 42);
+});
+test("failed verification keeps current, wipe clears generations", async () => {
+  let f = { data: "1", protect: "0" },
+    io = memory(f);
+  await assert.rejects(persist(io, "bad", decode));
+  assert.equal(f.data, "1");
+  await persist(io, "2", decode, false, true);
+  assert.deepEqual(f, { data: "2" });
+});
+test("unreadable snapshots block saves", async () => {
+  await assert.rejects(persist(memory({ data: "bad" }), "1", decode));
+});
+test("profiles keep separate history and deduplicate alerts", () => {
+  const x = { ...s, family: [{ meds: [m], log: {}, name: "B" }] };
+  const y = switchPerson(mark(x, e, 1), 0);
+  assert.equal(y.meds[0].stock, 5);
+  assert.deepEqual(y.log, {});
+  assert.equal(switchPerson(y, 0).meds[0].stock, 4);
+  assert.equal(plan(x, now).length, 6);
+});
+test("fractional reversal survives quantity edit", () => {
+  let a = mark({ ...s, meds: [{ ...m, quantity: 0.125 }] }, e, 1);
+  assert.equal(a.meds[0].stock, 4.875);
+  a.meds[0].quantity = 0.5;
+  assert.equal(mark(a, e, 3).meds[0].stock, 5);
+});
+test("queue reconciliation retains good alarms through failure", async () => {
+  const ids = new Set(["stale"]),
+    api = {
+      pending: async () => [...ids],
+      remove: async (id) => ids.delete(id),
+      allowed: async () => true,
+      add: async (id) => ids.add(id),
+      clear: async () => ids.clear(),
+    };
+  await sync(s, api, now);
+  assert.equal(ids.size, 6);
+  await sync(s, { ...api, add: async () => assert.fail() }, now);
+  ids.delete([...ids][0]);
+  await assert.rejects(
+    sync(
+      s,
+      {
+        ...api,
+        add: async () => {
+          throw Error();
+        },
+      },
+      now,
+    ),
+  );
+  assert.equal(ids.size, 5);
+  await sync(change(s, m.id, undefined, now), api, now);
+  assert.equal(ids.size, 0);
+});
+test("archive, pause, lead and follow up", () => {
+  assert.equal(plan({ ...s, lead: 10, follow: 15 }, now).length, 18);
+  for (let k of ["archived", "paused"])
+    assert.equal(plan({ ...s, meds: [{ ...m, [k]: true }] }, now).length, 0);
+});
+test("visit and 60 request ceiling", async () => {
+  const x = {
+    ...s,
+    meds: [{ ...m, days: [0, 1, 2, 3, 4, 5, 6], end: "2027-02-01" }],
+    visits: [
+      {
+        id: "v",
+        name: "sample",
+        notes: "",
+        lead: 10,
+        date: d,
+        time: "07:00",
+        done: false,
+      },
+    ],
+  };
+  assert.equal(plan(x, now)[0], now + 50 * 60000);
+  let count = 0;
+  assert.equal(
+    await sync(
+      x,
+      {
+        clear: async () => {},
+        allowed: async () => true,
+        add: async () => count++,
+      },
+      now,
+    ),
+    "limit",
+  );
+  assert.equal(count, 60);
+});
+test("legacy import and future rejection", () => {
+  assert.deepEqual(validateSnapshot(s), s);
+  assert.throws(() => validateSnapshot({ ...s, schema: 3 }));
+});

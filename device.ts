@@ -9,31 +9,72 @@ import { fromByteArray, toByteArray } from "base64-js";
 import { open, seal } from "./vault";
 import { initial, State, sync, validateSnapshot } from "./core";
 const file = (name: string) => new File(Paths.document, name);
+import * as Auth from "expo-local-authentication";
+import { persist, recover, Store } from "./journal";
+export async function authenticate(prompt: string) {
+  return (await Auth.authenticateAsync({ promptMessage: prompt })).success;
+}
+const io: Store = {
+  exists: (n) => file(n).exists,
+  read: (n) => file(n).text(),
+  write: (n, v) => file(n).write(v),
+  move: (a, b) => file(a).move(file(b)),
+  remove: (n) => {
+    if (file(n).exists) file(n).delete();
+  },
+};
+export let recovered = false;
+const decode = async (v: string) => validateSnapshot(await open(v, key));
+export const hasProtection = () => io.exists("protect");
+export const rollback = async () => decode(await io.read("protect"));
 let key: Uint8Array;
 export async function load(): Promise<State> {
   let raw = await K.getItemAsync("meditime");
   if (!raw) {
-    if (file("data").exists || file("prev").exists) throw Error();
+    if (["data", "prev", "tmp", "protect", "guard"].some(io.exists))
+      throw Error();
     raw = fromByteArray(C.getRandomBytes(32));
     await K.setItemAsync("meditime", raw, {
       keychainAccessible: K.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
     });
   }
   key = toByteArray(raw);
-  for (let name of ["data", "prev"])
-    if (file(name).exists)
-      return validateSnapshot(await open(await file(name).text(), key));
-  return initial;
+  const result = await recover(io, decode);
+  recovered = !!result && result.name !== "data";
+  return result?.value ?? initial;
 }
-export async function save(s: State) {
-  let temp = file("tmp");
-  temp.write(await seal(s, key, C.getRandomBytes(24)));
-  if (file("data").exists) {
-    if (file("prev").exists) file("prev").delete();
-    file("data").move(file("prev"));
-  }
-  temp.move(file("data"));
-  if (file("prev").exists) file("prev").delete();
+export async function save(s: State, protect = false) {
+  const data = validateSnapshot({ ...s, schema: 2 });
+  await persist(
+    io,
+    await seal(data, key, C.getRandomBytes(24)),
+    decode,
+    protect,
+    s === initial,
+  );
+}
+export async function status() {
+  const pending = (await N.getAllScheduledNotificationsAsync())
+    .map((r) => r.identifier)
+    .filter((x) => x.startsWith("mt-"))
+    .map((x) => Number(x.split("-").pop()))
+    .sort((a, b) => a - b);
+  return {
+    allowed: (await N.getPermissionsAsync()).granted,
+    count: pending.length,
+    last: pending.at(-1),
+  };
+}
+export async function testAlert() {
+  if (!(await N.requestPermissionsAsync()).granted) throw Error();
+  return N.scheduleNotificationAsync({
+    identifier: "test",
+    content: { title: "MediTime", body: "اختبار • Test" },
+    trigger: {
+      type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,
+      seconds: 10,
+    },
+  });
 }
 N.setNotificationHandler({
   handleNotification: async () => ({
@@ -49,6 +90,13 @@ export function schedule(s: State, ask = false) {
   return pending;
 }
 async function run(s: State, ask = false) {
+  if (s.enabled)
+    await N.setNotificationChannelAsync("quiet", {
+      name: "Silent",
+      importance: N.AndroidImportance.LOW,
+      sound: null,
+      enableVibrate: false,
+    });
   if (ask) {
     await N.setNotificationChannelAsync("default", {
       name: "MediTime",
@@ -57,6 +105,9 @@ async function run(s: State, ask = false) {
     await N.requestPermissionsAsync();
   }
   return sync(s, {
+    pending: async () =>
+      (await N.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
+    remove: N.cancelScheduledNotificationAsync,
     clear: N.cancelAllScheduledNotificationsAsync,
     allowed: async () => (await N.getPermissionsAsync()).granted,
     add: (identifier, date) =>
@@ -65,12 +116,12 @@ async function run(s: State, ask = false) {
         content: {
           title: "MediTime",
           body: s.ar ? "تحقق من جدولك" : "Check your schedule",
-          sound: "default",
+          sound: s.silent ? false : "default",
         },
         trigger: {
           type: N.SchedulableTriggerInputTypes.DATE,
           date,
-          channelId: "default",
+          channelId: s.silent ? "quiet" : "default",
         },
       }),
   });
@@ -97,6 +148,7 @@ export async function restore(p: string) {
   if (r.canceled) return;
   let f = new File(r.assets[0].uri);
   try {
+    if (f.size > 64 * 1024 * 1024) throw Error();
     return validateSnapshot(await open(await f.text(), p));
   } finally {
     if (f.uri.startsWith(Paths.cache.uri)) f.delete();

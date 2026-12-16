@@ -8,3 +8,10 @@ export function send(name: string, value: string) {
   a.download = name;
   a.click();
 }
+export const recovered = false;
+export const hasProtection = () => false;
+export const status = async () => ({
+  allowed: false,
+  count: 0,
+  last: undefined,
+});
