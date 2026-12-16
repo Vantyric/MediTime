@@ -162,12 +162,12 @@
   {
     "feature": "تنفيذ الجدولة الشهرية والدورية",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "iOS/Android",
-    "evidence": "موجود بالكود",
-    "remaining": "التسجيل عند الحاجة يدوي ومنفصل",
+    "test": "PASS",
+    "platform": "Web وiOS 27.3",
+    "evidence": "tests/stock.mjs • 31 كانون الثاني ثم 31 آذار، وكل ثلاثة أيام على الويب وiOS",
+    "remaining": "الشهري على الويب فقط، لا دليل على وصول التنبيهات",
     "priority": "P1",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
     "feature": "تصدير جميع الملفات بكلمة مرور",
@@ -262,12 +262,12 @@
   {
     "feature": "تقدير المخزون والانتهاء",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "الكل",
-    "evidence": "داخل التطبيق",
-    "remaining": "لا إشعار شراء مستقل",
+    "test": "PASS",
+    "platform": "Web وiOS 27.3",
+    "evidence": "StockQA.swift وstock.mjs • نفاد بعد ثلاثة أيام وتحذير 30 يومًا",
+    "remaining": "حد 31 يومًا على الويب فقط، لا إشعار شراء مستقل",
     "priority": "P2",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
     "feature": "مزامنة تقويم الهاتف",

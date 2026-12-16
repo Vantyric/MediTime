@@ -1,7 +1,14 @@
 require 'xcodeproj'
 p=Xcodeproj::Project.new('QA.xcodeproj')
 t=p.new_target(:ui_test_bundle,'MediQA',:ios,'16.4')
-t.add_file_references([p.main_group.new_file(ENV['ALERT_TEST'] == '1' ? 'AlertQA.swift' : 'MediQA.swift')])
+source = if ENV['STOCK_TEST'] == '1'
+           'StockQA.swift'
+         elsif ENV['ALERT_TEST'] == '1'
+           'AlertQA.swift'
+         else
+           'MediQA.swift'
+         end
+t.add_file_references([p.main_group.new_file(source)])
 t.build_configurations.each do |c|
  c.build_settings.merge!({'PRODUCT_BUNDLE_IDENTIFIER'=>'com.vantyric.meditime.qa','GENERATE_INFOPLIST_FILE'=>'YES','SWIFT_VERSION'=>'5.0','TARGETED_DEVICE_FAMILY'=>'1'})
 end

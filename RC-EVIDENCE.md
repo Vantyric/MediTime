@@ -86,3 +86,7 @@ Executed 1 test, with 0 failures (0 unexpected) in 20.816 (20.819) seconds
 ```
 
 [First approval banner on the iOS simulator](docs/ios-first-alert.png)
+
+## Post-tag stock and calendar verification
+
+The original tag retains 44 scoped passes. Two additional scenarios bring the live matrix to 46 passes out of 62 with no binary changes. See [the stock simulator screen](docs/ios-stock.png). The first XCTest attempt produced 20 instead of 2 in the entry field and stopped before saving. Another attempt timed out looking for Home on relaunch. The final test selects existing numeric text and only taps Home after the onboarding language change. On the same dedicated simulator, the interval test passed in 39.635 s with 2026-12-20 depletion and 2027-01-16 expiry. Web stock tests independently verified the 30/31-day warning boundary and January 31 monthly rollover through February. These UI checks cover displayed estimates only.

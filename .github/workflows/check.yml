@@ -26,6 +26,7 @@ jobs:
           npm run ui
           node tests/journey.mjs
           node tests/rc.mjs
+          node tests/stock.mjs
   secrets:
     runs-on: ubuntu-latest
     steps:

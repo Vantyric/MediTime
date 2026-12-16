@@ -15,3 +15,9 @@ Use one empty, disposable profile and an encrypted legacy MT1 fixture with a kno
 - Run node tests/rc.mjs against the same development server as the browser journeys. It uses a fixed local noon, a narrow viewport and reduced motion.
 - Run the standard iOS XCTest first on an isolated simulator. In a separate copy of tests/apple, run ALERT_TEST=1 ruby runner.rb to generate the notification test project. Target the same English-language app after the journey. The test accepts the notification prompt on this simulator, backgrounds the app and looks for the bilingual test banner. Do not run against a personal device.
 - Android sequence and measured limits are in RC-EVIDENCE.md. The experiment used a dedicated emulator with test data. Never trigger scheduler jobs or change permission and battery settings on another device.
+
+## Additional RC1 inventory checks
+
+After the local web export is served on port 8157, run `node tests/stock.mjs`. It sets the browser date to January 31, 2027, disconnects the network after page load and creates independent profiles for each scenario. Two half-unit uses exhaust one unit on March 31 for the monthly fixture and February 3 for the three-day fixture. The warning boundary is 30 days inclusive. The displayed expiry is checked independently of the warning.
+
+For the native stock test, run `STOCK_TEST=1 ruby runner.rb` in a separate copy of tests/apple before the usual Xcode test command, with a fresh dedicated iPhone simulator and the candidate app installed. The test creates a synthetic interval schedule, checks the input values and opens the expiry warning to inspect the displayed depletion date. Avoid crossing local midnight during the run. The test records synthetic data. Use an independent simulator for each run.
