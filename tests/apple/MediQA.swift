@@ -21,8 +21,10 @@ final class MediQA: XCTestCase {
       let field = app.textFields.element(boundBy: index)
       if !field.isHittable { app.swipeUp() }
       field.tap()
-      field.typeText(value + "\n")
+      for letter in value { field.typeText(String(letter)) }
+      field.typeText("\n")
       Thread.sleep(forTimeInterval: 0.5)
+      XCTAssertEqual(field.value as? String, value)
     }
     tap("Save")
     tap("Home")
@@ -30,6 +32,7 @@ final class MediQA: XCTestCase {
     app.terminate()
     app.launch()
     XCTAssertTrue(app.staticTexts["Taken 1 / 2"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.staticTexts["Sample · Example"].firstMatch.exists)
     tap("Medicines")
     tap("Details")
     tap("Delete")

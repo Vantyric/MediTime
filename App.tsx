@@ -239,7 +239,10 @@ export default function App() {
           borderRadius: 12,
           textAlign: s.ar ? "right" : "left",
         }}
-        value={x}
+        defaultValue={x}
+        autoCorrect={false}
+        autoCapitalize="none"
+        spellCheck={false}
         onChangeText={f}
       />
     </View>
@@ -567,7 +570,7 @@ export default function App() {
                             "Low threshold",
                           ])[i],
                       String(m[k]),
-                      (v) => edit({ ...m, [k]: v }),
+                      (v) => edit((old) => ({ ...old, [k]: v })),
                     ),
                   ),
                   row(
