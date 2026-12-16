@@ -30,3 +30,15 @@ Add a medicine with prescribed dose text, ISO dates up to ten years apart, weekd
 Enable local reminders in Settings. Reopen daily and after time zone changes. Only the next 60 alerts through day 30 are queued. OS permissions, power saving and clock changes may suppress or delay alerts. Snooze inside the app for ten minutes. History counts unmarked entries as missed after one hour for reporting only. Adherence divides taken by resolved entries including skips. Deleting a medicine retains history.
 
 See [architecture](ARCHITECTURE.md), [privacy](PRIVACY.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
+
+## Android evaluation build
+
+For a standalone ARM64 evaluation package, use the generated Expo Android project with its development signing configuration. Do not distribute this key as a production identity. Use an isolated emulator and fictional data.
+
+```sh
+npx expo prebuild --platform android
+cd android
+NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a -Pkotlin.compiler.execution.strategy=in-process
+```
+
+The output is app/build/outputs/apk/release/app-release.apk. Production signing, device validation and iOS verification are pending.

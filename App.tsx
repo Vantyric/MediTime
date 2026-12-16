@@ -206,14 +206,18 @@ export default function App() {
   );
   const row = (...c: React.ReactNode[]) => (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {React.Children.toArray(c)}
+      {c.map((child, i) => (
+        <React.Fragment key={i}>{child}</React.Fragment>
+      ))}
     </View>
   );
   const box = (...c: React.ReactNode[]) => (
     <View
       style={{ padding: 18, gap: 12, borderRadius: 23, backgroundColor: paper }}
     >
-      {React.Children.toArray(c)}
+      {c.map((child, i) => (
+        <React.Fragment key={i}>{child}</React.Fragment>
+      ))}
     </View>
   );
   const input = (
