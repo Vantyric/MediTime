@@ -1,3 +1,7 @@
+# RC1 acceptance review • 17 December 2026
+
+**HOLD for stable.** See [candidate evidence](RC-EVIDENCE.md), [acceptance decisions](FEATURE-MATRIX.md) and [release gates](RELEASE-CHECKLIST.md). The following assessment is historical.
+
 # Internal acceptance review • 16 December 2026
 
 Decision **HOLD** at 0.2.0. Source baseline 57d870b, application f642115, see Git history for harness and documentation changes. This is an engineering preview using synthetic fixtures.

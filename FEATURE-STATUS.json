@@ -34,8 +34,8 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "58 موعدًا بعد فتح التطبيق",
-    "remaining": "التغطية لا تعني التسليم",
+    "evidence": "57 ← 0 ← 57 بعد تغيير الإذن",
+    "remaining": "العدد لا يضمن الوصول",
     "priority": "P0",
     "decision": "PASS"
   },
@@ -74,7 +74,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "iOS/Android",
-    "evidence": "XCTest + UIAutomator",
+    "evidence": "0.2.0 • XCTest + UIAutomator",
     "remaining": "محاكيات فقط",
     "priority": "P0",
     "decision": "PASS"
@@ -84,7 +84,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android",
-    "evidence": "منتقي Downloads وإعادة فتح",
+    "evidence": "0.2.0 • منتقي Downloads وإعادة فتح",
     "remaining": "عينة اصطناعية",
     "priority": "P0",
     "decision": "PASS"
@@ -94,7 +94,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "iOS",
-    "evidence": "Files ثم Taken 1 / 2 بعد إعادة الفتح",
+    "evidence": "0.2.0 • Files ثم Taken 1 / 2 بعد إعادة الفتح",
     "remaining": "عينة واحدة",
     "priority": "P0",
     "decision": "PASS"
@@ -165,7 +165,7 @@
     "test": "NOT TESTED",
     "platform": "iOS/Android",
     "evidence": "موجود بالكود",
-    "remaining": "لا يوجد نمط عند الحاجة",
+    "remaining": "التسجيل عند الحاجة يدوي ومنفصل",
     "priority": "P1",
     "decision": "NOT TESTED"
   },
@@ -180,14 +180,14 @@
     "decision": "NOT TESTED"
   },
   {
-    "feature": "نسخة شخص مستقل وصور الأسرة",
-    "implementation": "NOT IMPLEMENTED",
-    "test": "NOT IMPLEMENTED",
-    "platform": "المحمول",
-    "evidence": "حاليًا النسخة شاملة",
-    "remaining": "مطلوب",
+    "feature": "نسخة مستقلة واستيراد شخص دون استبدال الأسرة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "تشفير وفك ودمج ورفض التكرار",
+    "remaining": "تصدير الهاتف غير مختبر",
     "priority": "P1",
-    "decision": "NOT IMPLEMENTED"
+    "decision": "PASS"
   },
   {
     "feature": "مسح شامل ومراجعة النسخ الاحتياطية للنظام",
@@ -220,14 +220,14 @@
     "decision": "PASS"
   },
   {
-    "feature": "تكبير وعرض النظام وتقليل الحركة",
+    "feature": "اتجاه النص وتكبير الأزرار",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "المحمول",
-    "evidence": "خيارات موجودة",
-    "remaining": "قارئات الشاشة",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "tests/rc.mjs عرض 340 وارتفاع 60",
+    "remaining": "إعداد تقليل الحركة مفعّل في الفحص ولم نقس الحركة",
     "priority": "P2",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
     "feature": "تبديل التقويم الشهري",
@@ -242,22 +242,22 @@
   {
     "feature": "تقارير مرشحة وJSON",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "المحمول",
-    "evidence": "تنفيذ جزئي",
-    "remaining": "لم تختبر الصيغ الجديدة كلها",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "tests/rc.mjs تنزيل وفحص القيم",
+    "remaining": "مشاركة الهاتف غير محسومة",
     "priority": "P2",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
-    "feature": "مخططات وتحليل فترات مخصصة",
-    "implementation": "NOT IMPLEMENTED",
-    "test": "NOT IMPLEMENTED",
-    "platform": "الكل",
-    "evidence": "فترات ثابتة فقط",
-    "remaining": "مطلوب",
+    "feature": "أشرطة توزيع الحالات ونطاق تاريخ مخصص",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web",
+    "evidence": "docs/range.png ورفض 31 شباط",
+    "remaining": "لا تحليل اتجاهات متقدم",
     "priority": "P2",
-    "decision": "NOT IMPLEMENTED"
+    "decision": "PASS"
   },
   {
     "feature": "تقدير المخزون والانتهاء",
@@ -344,27 +344,27 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "GitHub",
-    "evidence": "49891648560 المحاولة الثانية 116.414 ثانية",
+    "evidence": "0.2.0 • 49891648560 المحاولة الثانية 116.414 ثانية",
     "remaining": "انتهت مهلة التشغيل في المحاولة الأولى",
     "priority": "P0",
     "decision": "PASS"
   },
   {
-    "feature": "رحلة iOS السحابية الأولى",
+    "feature": "إعادة اختبار مسار التفاصيل السابق",
     "implementation": "PASS",
-    "test": "FAIL",
-    "platform": "GitHub",
-    "evidence": "49885333322",
-    "remaining": "توقفت عند التفاصيل بعد الاستعادة",
+    "test": "PASS",
+    "platform": "iOS محلي",
+    "evidence": "اختبار بعد الاستعادة وإعادة التشغيل",
+    "remaining": "فشل 49885333322 تاريخي مسجل في تقرير 0.2",
     "priority": "P0",
-    "decision": "FAIL"
+    "decision": "PASS"
   },
   {
     "feature": "بناء Android وتوقيع تجربة",
     "implementation": "PASS",
     "test": "PASS",
-    "platform": "GitHub",
-    "evidence": "49885364490",
+    "platform": "Android 15",
+    "evidence": "APK arm64 • تحقق توقيع V2 وتثبيت",
     "remaining": "لا توقيع إنتاج",
     "priority": "P0",
     "decision": "PASS"
@@ -374,7 +374,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Xcode",
-    "evidence": "qa-pass69.log",
+    "evidence": "iOS 27.3 • رحلة 101.591 ثانية",
     "remaining": "تثبيت الهاتف غير متاح",
     "priority": "P0",
     "decision": "PASS"
@@ -400,14 +400,14 @@
     "decision": "NOT TESTED"
   },
   {
-    "feature": "تسجيل حسب الحاجة",
-    "implementation": "NOT IMPLEMENTED",
-    "test": "NOT IMPLEMENTED",
-    "platform": "الكل",
-    "evidence": "مواعيد ثابتة",
-    "remaining": "يحتاج نموذجًا منفصلًا",
+    "feature": "تسجيل يدوي عند الحاجة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web وNode",
+    "evidence": "اختبار عدم الجدولة ومنع التكرار في الدقيقة نفسها والتراجع",
+    "remaining": "لا يحسب في نسبة الالتزام",
     "priority": "P2",
-    "decision": "NOT IMPLEMENTED"
+    "decision": "PASS"
   },
   {
     "feature": "فحص التبعيات والأسرار",
@@ -427,6 +427,196 @@
     "evidence": "100 و1000 دواء",
     "remaining": "ليس حد سعة الهاتف",
     "priority": "P1",
+    "decision": "PASS"
+  },
+  {
+    "feature": "رفض الإذن وإعادته",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "الإلغاء ثم إعادة جدولة 57",
+    "remaining": "بعد العودة للتطبيق",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تنبيه عند قفل الشاشة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "إشعار test مع showing=true",
+    "remaining": "قفل محاكي دون كلمة سر",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تنبيه في توفير الطاقة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "low_power=1 ثم NotificationRecord",
+    "remaining": "عينة واحدة دون قياس البطارية",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "استرجاع القائمة بعد إعادة التشغيل",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "57 طلبًا قبل الفتح",
+    "remaining": "لم ننتظر وصول الجرعات بعد الإقلاع",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تحديث المنطقة الزمنية",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "بغداد ولندن ودبي • إزاحة ساعة لدبي",
+    "remaining": "يحتاج فتح التطبيق أو التجديد في الخلفية",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تجديد الخلفية دون اتصال",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "تشغيل قسري للمهمة مع غياب الشبكة وتغيّر الموعد",
+    "remaining": "لا يثبت موعد التشغيل التلقائي",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "مدة انقطاع مئة يوم",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "تقديم الساعة 100 يوم وإعادة البناء",
+    "remaining": "لا تشغيل زمني حقيقي",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تغطية التنبيهات خلال خمول فعلي طويل",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "iOS وAndroid",
+    "evidence": "طلب تجديد ودعم تنبيه احتياطي",
+    "remaining": "النظام قد يؤجل العمل",
+    "priority": "P0",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "تجديد خلفية iOS",
+    "implementation": "BLOCKED",
+    "test": "BLOCKED",
+    "platform": "iOS",
+    "evidence": "المحاكي غير مدعوم",
+    "remaining": "يتطلب هاتفًا حقيقيًا",
+    "priority": "P0",
+    "decision": "BLOCKED"
+  },
+  {
+    "feature": "فقدان المفتاح أو اختلافه",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "رفض الإنشاء والكتابة مع أجيال قائمة",
+    "remaining": "لا تجربة لحذف مفتاح حقيقي",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "انقطاع أثناء ترقية الملف",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "macOS وNode",
+    "evidence": "tests/crash.mjs وسبع نقاط فشل محقونة",
+    "remaining": "لا يحاكي انقطاع طاقة الهاتف",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "امتلاء وحدة تخزين",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "macOS",
+    "evidence": "tests/full-disk.mjs • ENOSPC على 16 MiB",
+    "remaining": "مخزن ملفات Node",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "الرجوع لنسخة جهاز سابقة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "فشل فك الأحدث وترقية لاحقة ناجحة",
+    "remaining": "لا اختبار لتلف مزدوج على الهاتف",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "ترقية محلية من 0.2.0",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "المحاكيان",
+    "evidence": "ظهور Sample في النسخة المحدثة",
+    "remaining": "عينة صغيرة دون تحقق كامل من الصور",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "صور ملفات الأشخاص",
+    "implementation": "NOT IMPLEMENTED",
+    "test": "NOT IMPLEMENTED",
+    "platform": "الكل",
+    "evidence": "صورة الدواء فقط",
+    "remaining": "تبقى خارج هذا المرشح",
+    "priority": "P2",
+    "decision": "NOT IMPLEMENTED"
+  },
+  {
+    "feature": "تسليم التنبيه في قفل iOS وتوفير الطاقة",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "iOS",
+    "evidence": "لا دليل لهذه الحزمة",
+    "remaining": "يتطلب اختبارًا مستقلًا",
+    "priority": "P0",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "تصدير شخص واحد من هاتف",
+    "implementation": "PASS",
+    "test": "NOT TESTED",
+    "platform": "iOS وAndroid",
+    "evidence": "اختبار منطق فقط",
+    "remaining": "يلزم فحص كل منتقي",
+    "priority": "P0",
+    "decision": "NOT TESTED"
+  },
+  {
+    "feature": "أول تنبيه اختبار بعد منح الإذن",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "iOS 27.3",
+    "evidence": "AlertQA.swift • لافتة النظام في تثبيت جديد",
+    "remaining": "لا يثبت وصول الجرعات",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "دمج ملف MT1 قديم من iOS",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "Downloads • ظهور Sample في الشخصين بعد إعادة التشغيل والتبديل",
+    "remaining": "بيانات اصطناعية صغيرة",
+    "priority": "P0",
     "decision": "PASS"
   }
 ]

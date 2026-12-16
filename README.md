@@ -5,7 +5,7 @@
 
 [العربية](README.ar.md) · MIT · Mohammed Hussein Kazem Kareem
 
-A local-first medication organizer for iOS and Android. **0.2.0 developer preview.** Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
+A local-first medication organizer for iOS and Android. **v1.0.0-rc.1 • evaluation only.** Native version 0.9.0 (3). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
 
 <img src="docs/home.png" width="280" alt="Arabic schedule"> <img src="docs/medicines.png" width="280" alt="English inventory in dark mode">
 
@@ -29,9 +29,9 @@ For UI checks run npm run web -- --port 8157 and then npm run ui with Chrome ins
 
 ## Use
 
-Add a medicine with prescribed dose text, ISO dates up to ten years apart, weekdays and comma-separated 24-hour times. Use Western digits. Inventory supports three decimal places. Set stock units per entry explicitly. Recording taken deducts the configured quantity when sufficient stock exists. Edit inventory after a refill. The home screen flags low stock. Tap a different outcome to correct a record.
+Add a medicine with prescribed dose text, ISO dates up to ten years apart, weekdays and comma-separated 24-hour times. Western, Arabic and Persian digits are accepted in schedule and inventory fields. Inventory supports three decimal places. Set stock units per entry explicitly. Recording taken deducts the configured quantity when sufficient stock exists. Edit inventory after a refill. The home screen flags low stock. Tap a different outcome to correct a record.
 
-Enable local reminders in Settings. Reopen daily and after time zone changes. Only the next 60 alerts through day 30 are queued. OS permissions, power saving and clock changes may suppress or delay alerts. Choose a snooze interval inside the app. History counts unmarked entries as missed after one hour for reporting only. Adherence divides taken by resolved entries including skips. Deleting a medicine retains history.
+Enable local reminders in Settings. Reopen daily and after time zone changes. The scheduler keeps the nearest 60 distinct instants. It scans 30 days and expands to 366 days for sparse schedules. It may also schedule a renewal prompt. The OS controls whether and when background renewal runs. OS permissions, power saving and clock changes may suppress or delay alerts. Choose a snooze interval inside the app. History counts unmarked entries as missed after one hour for reporting only. Adherence divides scheduled doses recorded as taken by resolved scheduled entries including skips. Manually logged as-needed records are excluded. Deleting a medicine retains history.
 
 See [architecture](ARCHITECTURE.md), [privacy](PRIVACY.md), [security](SECURITY.md) and [contributing](CONTRIBUTING.md).
 
@@ -53,7 +53,16 @@ The standalone Release simulator build was exercised locally with Xcode 27.3. Ru
 
 The iOS simulator build is for Apple Silicon Macs. It cannot be installed on a phone. Physical phone checks, production signing and evaluation of alerts under real power restrictions are still pending.
 
-## 0.2.0 preview
+## Features since 0.2.0
 Local family profiles, visits, archive, refill and fractional stock, reversible restore, optional system authentication, reminder status and a test alert. Experimental. An active profile is a filter rather than an access boundary. No OCR, widgets or wearable integration.
 
-[Installation](INSTALLATION.md) · [Testing](TESTING.md) · [Acceptance](FEATURE-MATRIX.md) · [Arabic delivery report](MediTime-Final-Report.md) · [Limitations](KNOWN-LIMITATIONS.md)
+[Installation](INSTALLATION.md) · [Testing](TESTING.md) · [Acceptance](FEATURE-MATRIX.md) · [0.2.0 archive](MediTime-Final-Report.md) · [Limitations](KNOWN-LIMITATIONS.md)
+
+## Release candidate
+[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.1) · [Arabic report](RC-REPORT.ar.md) · [Evidence](RC-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
+
+<img src="docs/large-ar.png" width="255" alt="Arabic large controls"> <img src="docs/range.png" width="255" alt="Filtered report with status bars">
+
+Use **As needed without reminders** for manual logging only. Choose **Log intake now** after an event, then confirm. The app records one entry per minute per medicine. It does not suggest a dose. In Privacy, use **Back up current person** to export independently. Give a new unique name and choose **Import one profile** to add without replacing the household. Full restore replaces all profiles and disables reminders. Do not downgrade a live vault.
+
+Run npm ci with lifecycle scripts enabled. The version-checked installation hook removes the default network requirement for the local Expo worker. Android compiles that module from source. Regenerate native projects in a fresh development copy after changing native settings. See [build notes](INSTALLATION.md).

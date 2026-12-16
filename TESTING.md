@@ -8,3 +8,10 @@ For Apple UI tests use the dedicated simulator workflow. It removes the test app
 ## Portable restore acceptance
 
 Use one empty, disposable profile and an encrypted legacy MT1 fixture with a known count for the test date. Keep the passphrase outside Git. On iOS place it under On My iPhone, on Android use Downloads. In Settings → Privacy enter the password, tap Restore, select the file and verify the preview before confirming. Compare the recorded count and name, terminate the app completely and compare again. Confirm alerts remain off. Repeat with a wrong password and a corrupted copy, checking the original is intact. The December run verified the positive path and persisted count on both simulators. The negative cases ran only at the Node layer.
+
+## Additional RC regression checks
+- Run node --experimental-strip-types tests/crash.mjs on macOS or Linux. It terminates its own child and leaves the synthetic test directory intact.
+- On macOS, provide an existing scratch directory to node --experimental-strip-types tests/full-disk.mjs /path/to/scratch. It creates and detaches its own bounded 16 MiB disk image. No user volume is filled.
+- Run node tests/rc.mjs against the same development server as the browser journeys. It uses a fixed local noon, a narrow viewport and reduced motion.
+- Run the standard iOS XCTest first on an isolated simulator. In a separate copy of tests/apple, run ALERT_TEST=1 ruby runner.rb to generate the notification test project. Target the same English-language app after the journey. The test accepts the notification prompt on this simulator, backgrounds the app and looks for the bilingual test banner. Do not run against a personal device.
+- Android sequence and measured limits are in RC-EVIDENCE.md. The experiment used a dedicated emulator with test data. Never trigger scheduler jobs or change permission and battery settings on another device.

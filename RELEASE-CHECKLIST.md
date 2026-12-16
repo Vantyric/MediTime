@@ -14,3 +14,11 @@
 - [ ] Approve final privacy disclosures and acceptance evidence before tag. Obtain separate authorization for stores.
 
 No release tag, store submission or paid service is part of this preview.
+
+## RC1 delta
+- [x] Crash a child during rotation and read the last authenticated generation.
+- [x] Exercise actual ENOSPC on an isolated desktop volume.
+- [x] Check refusal to create a replacement key in the presence of encrypted files.
+- [x] Exercise Android emulator keyguard, battery saver, permission changes, background reconciliation without connectivity and reboot. Recheck on physical devices before promotion.
+- [ ] Measure long unattended renewal, DST and lock behavior on both physical platforms.
+- [ ] Confirm signed production builds, accessibility readers, multi-profile image round trips and the remaining matrix.
