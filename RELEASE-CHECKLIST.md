@@ -25,3 +25,9 @@ No release tag, store submission or paid service is part of this preview.
 
 ## RC2 • HOLD for stable
 The hosted source checks and local simulator builds do not establish physical-device delivery. Keep the real-device, unattended renewal, authentication and distribution gates open. See RC2-EVIDENCE.md.
+
+## RC3 • HOLD for stable
+- [x] Check forward MT1 imports from 0.1.0, 0.2.0, RC1 and RC2.
+- [x] Exercise interruption during local reset and negative authentication decisions.
+- [ ] Resolve initial iOS registration failures across clean installations and verify delivery on physical devices.
+- [ ] Verify in-place upgrades, OS backup exclusion, actual biometric cancellation, unattended renewal and signed distribution.

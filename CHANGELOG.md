@@ -24,3 +24,9 @@ Reconcile reminders, preserve asynchronous writes, inspect legacy pending data, 
 - Verify staged content before rotation. Reject malformed MT1 encoding and oversized exports. Check the portable file before sharing.
 - Add isolated profile JPEG controls, accessibility labels, a browser picker test and native export and scheduled reminder probes. Native evaluation version 0.9.1 (5).
 - Build 5 bounds reminder UI waits while preserving the serialized native task queue. Pending native operations may still require an app restart. See RC2-EVIDENCE.md for the iOS simulator limitation.
+
+## 1.0.0-rc.3 • 2026-12-17
+- Verify the test request against the OS queue. Wait and retry once on a missing registration. Re-read regular requests before repairing missing IDs.
+- Clear import fields on background, handle failed authentication, and resume interrupted deletion of internal backup generations after a verified reset.
+- Add four historical MT1 samples, 100 simulated days of queue reconciliation and fault-injection tests.
+- Native evaluation build 0.9.2 (6). See [test limitations](RC3-EVIDENCE.md).

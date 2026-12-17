@@ -24,7 +24,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Node",
-    "evidence": "queue reconciliation",
+    "evidence": "9600 تحديثًا في 100 يوم افتراضي دون تكرار توقيت مؤكد",
     "remaining": "يحتاج إعادة قياس على هاتف",
     "priority": "P0",
     "decision": "PASS"
@@ -74,7 +74,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "iOS/Android",
-    "evidence": "0.2.0 • XCTest + UIAutomator",
+    "evidence": "RC3 على iOS و0.2.0 على Android",
     "remaining": "محاكيات فقط",
     "priority": "P0",
     "decision": "PASS"
@@ -103,9 +103,9 @@
     "feature": "ترحيل شامل بين الإصدارات",
     "implementation": "PASS",
     "test": "NOT TESTED",
-    "platform": "الهاتفان",
-    "evidence": "اختبرنا حالات محددة",
-    "remaining": "مفاتيح مفقودة وتلف متزامن",
+    "platform": "Node",
+    "evidence": "نجح استيراد MT1 من 4 إصدارات وإعادة التشفير",
+    "remaining": "لم تكتمل ترقيات التثبيت لكل إصدار",
     "priority": "P0",
     "decision": "NOT TESTED"
   },
@@ -154,8 +154,8 @@
     "implementation": "PASS",
     "test": "BLOCKED",
     "platform": "iOS/Android",
-    "evidence": "يلزم جهاز مسجل",
-    "remaining": "لا يوجد PIN مستقل",
+    "evidence": "رفض الإلغاء والخطأ في اختبار المنطق",
+    "remaining": "مصادقة فعلية على الجهاز",
     "priority": "P1",
     "decision": "BLOCKED"
   },
@@ -193,9 +193,9 @@
     "feature": "مسح شامل ومراجعة النسخ الاحتياطية للنظام",
     "implementation": "PASS",
     "test": "NOT TESTED",
-    "platform": "المحمول",
-    "evidence": "اختبار وحدات للمسح",
-    "remaining": "نسخ خارج التطبيق",
+    "platform": "محاكي iOS وNode",
+    "evidence": "عادت شاشة البدء وبقي ملف الحالة فقط بعد المسح",
+    "remaining": "نسخ النظام والملفات الخارجية غير مفحوصة",
     "priority": "P1",
     "decision": "NOT TESTED"
   },
@@ -364,7 +364,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "APK arm64 • تحقق توقيع V2 وتثبيت",
+    "evidence": "البناء 6 • تحقق توقيع V2 وتثبيت تحديث",
     "remaining": "لا توقيع إنتاج",
     "priority": "P0",
     "decision": "PASS"
@@ -374,7 +374,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "iOS 27.3",
-    "evidence": "البناء 5 • 130.403 ثانية لاستعادة السجل",
+    "evidence": "البناء 6 • عادت الجرعة والتفاصيل بعد الاسترجاع والإقلاع",
     "remaining": "محاكي فقط",
     "priority": "P0",
     "decision": "PASS"
@@ -414,7 +414,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "macOS",
-    "evidence": "SECURITY-TEST-RESULTS.md",
+    "evidence": "OSV فحص 521 حزمة وفحص الأسرار نجح",
     "remaining": "محدود بوقت الفحص",
     "priority": "P1",
     "decision": "PASS"
@@ -434,7 +434,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "الإلغاء ثم إعادة جدولة 57",
+    "evidence": "البناء 6 • من 57 إلى صفر ثم 57",
     "remaining": "بعد العودة للتطبيق",
     "priority": "P0",
     "decision": "PASS"
@@ -444,7 +444,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "إشعار test مع showing=true",
+    "evidence": "البناء 6 • ظهر معرّف الموعد والقفل ظاهر",
     "remaining": "قفل محاكي دون كلمة سر",
     "priority": "P0",
     "decision": "PASS"
@@ -454,7 +454,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "low_power=1 ثم NotificationRecord",
+    "evidence": "البناء 6 • تسجيل الإشعار مع توفير الطاقة",
     "remaining": "عينة واحدة دون قياس البطارية",
     "priority": "P0",
     "decision": "PASS"
@@ -474,7 +474,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "57 طلبًا في المدن الثلاث وتحرك وقت الطلب الأول",
+    "evidence": "بغداد 57 ولندن 61 ثم بغداد 57",
     "remaining": "عند العودة أو تشغيل مهمة الخلفية",
     "priority": "P0",
     "decision": "PASS"
@@ -484,7 +484,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "تشغيل قسري للمهمة مع غياب الشبكة وتغيّر الموعد",
+    "evidence": "تشغيل قسري دون شبكة بتوقيت دبي وتقديم الموعد ساعة",
     "remaining": "لا يثبت موعد التشغيل التلقائي",
     "priority": "P0",
     "decision": "PASS"
@@ -494,7 +494,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Node",
-    "evidence": "تقديم الساعة 100 يوم وإعادة البناء",
+    "evidence": "استئناف بعد خمول ومحاكاة 9600 تحديث",
     "remaining": "لا تشغيل زمني حقيقي",
     "priority": "P0",
     "decision": "PASS"
@@ -504,8 +504,8 @@
     "implementation": "PASS",
     "test": "NOT TESTED",
     "platform": "iOS وAndroid",
-    "evidence": "طلب تجديد ودعم تنبيه احتياطي",
-    "remaining": "النظام قد يؤجل العمل",
+    "evidence": "تجربة منطقية وطلب تجديد",
+    "remaining": "تشغيل طويل على هاتف",
     "priority": "P0",
     "decision": "NOT TESTED"
   },
@@ -604,8 +604,8 @@
     "implementation": "PASS",
     "test": "FAIL",
     "platform": "iOS 27.3",
-    "evidence": "خطأ عند إضافة الطلب بعد الموافقة",
-    "remaining": "إعادة الفحص على هاتف ومحاكي مستقل",
+    "evidence": "ظهر مرتين بعد إعادة التشغيل، مع رفض في التثبيت الأول",
+    "remaining": "يلزم نجاح دون إعادة تشغيل وعلى هاتف",
     "priority": "P0",
     "decision": "FAIL"
   },
@@ -654,7 +654,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "رصد بعد 24 و65 ثانية",
+    "evidence": "البناء 6 • رصد معرّف الموعد بعد 55 ثانية",
     "remaining": "قفل سحب، لا ضمان للدقة",
     "priority": "P0",
     "decision": "PASS"
@@ -672,11 +672,11 @@
   {
     "feature": "تسجيل طلبات التذكير العادية",
     "implementation": "PASS",
-    "test": "FAIL",
-    "platform": "iOS 27.3",
-    "evidence": "خطأ في النظام وقائمة فارغة",
-    "remaining": "السبب غير محسوم",
+    "test": "PASS",
+    "platform": "محاكيا iOS 27.3",
+    "evidence": "بعد الإقلاع فقط • 30 موعدًا ولافتة في كل محاكي",
+    "remaining": "شُغّل المحاكي مجددًا قبل أول فتح، راجع 61",
     "priority": "P0",
-    "decision": "FAIL"
+    "decision": "PASS"
   }
 ]

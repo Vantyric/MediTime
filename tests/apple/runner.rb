@@ -1,7 +1,11 @@
 require 'xcodeproj'
 p=Xcodeproj::Project.new('QA.xcodeproj')
 t=p.new_target(:ui_test_bundle,'MediQA',:ios,'16.4')
-source = if ENV['FRESH_SCHEDULED_TEST'] == '1'
+source = if ENV['SYNTHETIC_RESET_TEST'] == '1'
+           'EraseQA.swift'
+         elsif ENV['REGISTRATION_TEST'] == '1'
+           'RegistrationQA.swift'
+         elsif ENV['FRESH_SCHEDULED_TEST'] == '1'
            'FreshScheduledQA.swift'
          elsif ENV['EXPORT_TEST'] == '1'
            'ExportQA.swift'
