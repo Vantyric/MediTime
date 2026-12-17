@@ -187,9 +187,11 @@ export default function App() {
         { text: t("تأكيد", "Confirm"), onPress: f },
       ]);
   }
+  const lastRefresh = React.useRef(0);
   const refresh = React.useCallback(async (x: State, ask = false) => {
     const t = (a: string, b: string) => (x.ar ? a : b);
     try {
+      lastRefresh.current = Date.now();
       let r = await D.schedule(x, ask);
       if (!web) reportAlerts(await D.status());
       note(
@@ -263,6 +265,19 @@ export default function App() {
     });
     return () => sub.remove();
   }, [s, busy, refresh]);
+  // Replenish dense schedules while the app stays open. Reuse the UI clock.
+  useEffect(() => {
+    if (
+      web ||
+      !s.enabled ||
+      busy ||
+      writing.current ||
+      AppState.currentState !== "active"
+    )
+      return;
+    const elapsed = now - lastRefresh.current;
+    if (elapsed >= 15 * 60000 || elapsed < -60000) void refresh(s);
+  }, [now, s, busy, refresh]);
   const l = (v: string, size = 17, color = ink) => (
     <Text
       style={{
@@ -420,6 +435,16 @@ export default function App() {
       t(" تنبيه", " alerts") +
       (alerts.last
         ? " · " + t("حتى ", "until ") + new Date(alerts.last).toLocaleString()
+        : "") +
+      (s.enabled &&
+      alerts.allowed &&
+      alerts.renewal &&
+      alerts.last &&
+      alerts.last - now < 86400000
+        ? t(
+            " • التغطية أقل من يوم. افتح التطبيق مجددًا قبل آخر موعد.",
+            " • Less than a day covered. Reopen before the last alert.",
+          )
         : "")
     : "";
   const activate = (x: State) => {
@@ -625,7 +650,11 @@ export default function App() {
                         nextVisit.time,
                       () => nav(12),
                     )}
-                  {!!coverage && l(coverage, 14, green)}
+                  {!!coverage && (
+                    <View accessibilityLiveRegion="polite">
+                      {l(coverage, 15, green)}
+                    </View>
+                  )}
                   {add}
                   {row(
                     ...titles.slice(1, 7).map((v, i) => b(v, () => nav(i + 1))),

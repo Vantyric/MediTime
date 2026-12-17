@@ -89,6 +89,7 @@ export async function status() {
     .map((r) => r.identifier)
     .filter((x) => x.startsWith("mt-"))
     .map((x) => Number(x.split("-").pop()))
+    .filter((x) => Number.isFinite(x) && x > Date.now())
     .sort((a, b) => a - b);
   return {
     allowed: (await N.getPermissionsAsync()).granted,
@@ -122,7 +123,16 @@ export function schedule(s: State, ask = false) {
   pending = pending
     .catch(() => "")
     .then(async () => {
-      const result = await run(s, ask);
+      let result: string;
+      try {
+        result = await run(s, ask);
+      } catch (error) {
+        // A partial schedule still needs a future repair opportunity.
+        await register(
+          s.enabled && (await N.getPermissionsAsync()).granted,
+        ).catch(() => {});
+        throw error;
+      }
       await register(s.enabled && result !== "denied").catch(() => {});
       return result;
     });
@@ -185,11 +195,24 @@ export async function send(name: string, value: string) {
   if (name === "pdf")
     return share(new File((await P.printToFileAsync({ html: value })).uri));
   let f = new File(Paths.cache, name);
-  await f.write(value);
-  await share(f);
+  try {
+    await f.write(value);
+    if (name === "MediTime.mt" && (await f.text()) !== value)
+      throw Error("Incomplete export");
+    await share(f);
+  } finally {
+    if (f.exists) f.delete();
+  }
 }
 export async function backup(s: State, p: string) {
-  await send("MediTime.mt", await seal(s, p, C.getRandomBytes(24)));
+  const payload = await seal(
+    validateSnapshot({ ...s, schema: 2 }),
+    p,
+    C.getRandomBytes(24),
+  );
+  if (payload.length > 64 * 1024 * 1024)
+    throw Error("Backup exceeds import limit");
+  await send("MediTime.mt", payload);
 }
 export async function restore(p: string) {
   let r = await D.getDocumentAsync();

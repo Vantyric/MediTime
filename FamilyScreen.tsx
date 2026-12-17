@@ -1,3 +1,4 @@
+import { ProfilePhoto } from "./ProfilePhoto";
 import type { Controls } from "./Controls";
 import { type State, switchPerson } from "./core";
 export function FamilyScreen({
@@ -27,6 +28,7 @@ export function FamilyScreen({
 }) {
   return box(
     l(current, 22),
+    <ProfilePhoto {...{ s, current, save, authorize, b, t, box }} />,
     l(
       t(
         "ملفات محلية مشتركة تحت قفل الجهاز نفسه. تنبيهات الجميع عامة.",

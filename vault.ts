@@ -20,10 +20,26 @@ export async function seal(
   );
 }
 export async function open(data: string, k: string | Uint8Array) {
+  // Avoid unbounded allocations on malformed delimiter-heavy imports.
+  if (
+    data.indexOf(".") !== 3 ||
+    data.indexOf(".", 4) !== 36 ||
+    data.indexOf(".", 37) !== -1
+  )
+    throw Error("Invalid envelope");
   const parts = data.split(".");
   if (parts.length !== 3) throw Error("Invalid envelope");
   let [v, a, b] = parts;
   if (v !== "MT1") throw Error();
+  if (
+    b.length < 24 ||
+    b.length % 4 ||
+    /[^A-Za-z0-9+/]/.test(a) ||
+    /[^A-Za-z0-9+/=]/.test(b) ||
+    b.slice(0, -2).includes("=") ||
+    encode(decode(b.slice(-4))) !== b.slice(-4)
+  )
+    throw Error("Invalid encoding");
   let n = decode(a),
     result = nacl.secretbox.open(
       decode(b),

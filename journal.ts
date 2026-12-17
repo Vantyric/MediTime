@@ -38,12 +38,16 @@ export async function persist(
   if (protect && current && current.name !== "protect") {
     const old = await io.read(current.name);
     await io.write("guard", old);
-    await decode(await io.read("guard"));
+    const guard = await io.read("guard");
+    if (guard !== old) throw Error("Protected copy mismatch");
+    await decode(guard);
     await io.remove("protect");
     await io.move("guard", "protect");
   }
   await io.write("tmp", text);
-  await decode(await io.read("tmp"));
+  const staged = await io.read("tmp");
+  if (staged !== text) throw Error("Staged snapshot mismatch");
+  await decode(staged);
   if (current?.name === "data") {
     await io.remove("prev");
     await io.move("data", "prev");
@@ -99,7 +103,9 @@ export async function writeCopy(
     current.name = "checkpoint";
   }
   await io.write("checkpoint-next", text);
-  await decode(await io.read("checkpoint-next"));
+  const staged = await io.read("checkpoint-next");
+  if (staged !== text) throw Error("Checkpoint mismatch");
+  await decode(staged);
   if (current?.name === "checkpoint") {
     await io.remove("checkpoint-prev");
     await io.move("checkpoint", "checkpoint-prev");

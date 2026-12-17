@@ -47,6 +47,7 @@ export type Visit = {
   done: boolean;
 };
 export type Person = {
+  portrait?: string;
   meds: Med[];
   log: Record<string, Entry>;
   visits?: Visit[];
@@ -124,11 +125,15 @@ export function wallTime(date: string, time: string) {
   const hit = wallCache.get(text);
   if (hit !== undefined) return hit;
   const target = Date.parse(text + "Z");
-  let ms = target;
-  for (let i = 0; i < 3; i++) {
-    const drift = target - Date.parse(localFields(ms) + "Z");
-    if (!drift) break;
-    ms += drift;
+  // Match the native Date convention: first occurrence in a fold, move
+  // forward by the size of a gap. Offset jumps need not be a whole hour.
+  const offset = (at: number) => Date.parse(localFields(at) + "Z") - at;
+  const prior = offset(target - 86400000),
+    later = offset(target + 86400000);
+  let ms = target - prior;
+  if (prior !== later && localFields(ms) !== text) {
+    const candidate = target - later;
+    if (localFields(candidate) === text) ms = candidate;
   }
   if (wallCache.size < 2048) wallCache.set(text, ms);
   return ms;
@@ -250,6 +255,7 @@ export function mark(s: State, e: Entry, status: number, until?: number) {
 export function person(s: Person): Person {
   return {
     name: s.name,
+    portrait: s.portrait,
     meds: s.meds,
     log: s.log,
     visits: s.visits,
@@ -417,28 +423,45 @@ export async function sync(
       "renew-" + Number(s.ar) + Number(!!s.silent) + "-" + warning,
       warning,
     );
-  let failed = false;
-  if (api.pending && api.remove) {
-    for (const id of await api.pending()) {
-      if (desired.delete(id)) continue;
-      if (id === "test") continue;
+  // Verify what survived OS registration, including the renewal request.
+  // Only repair missing IDs. Never churn confirmed reminders on a partial write.
+  const reconcile = !!(api.pending && api.remove);
+  if (!reconcile) await api.clear();
+  let existing = new Set(reconcile ? await api.pending!() : []);
+  const stale = (id: string) => id !== "test" && !desired.has(id);
+  for (let attempt = 0; attempt < (reconcile ? 2 : 1); attempt++) {
+    let failed = false;
+    for (const id of existing)
+      if (stale(id)) {
+        try {
+          await api.remove!(id);
+        } catch {
+          failed = true;
+        }
+      }
+    for (const [id, ms] of desired) {
+      if (existing.has(id)) continue;
       try {
-        await api.remove(id);
+        await (id.startsWith("renew-") && api.renew ? api.renew : api.add)(
+          id,
+          ms,
+        );
       } catch {
         failed = true;
       }
     }
-  } else await api.clear();
-  for (const [id, ms] of desired)
-    try {
-      await (id.startsWith("renew-") && api.renew ? api.renew : api.add)(
-        id,
-        ms,
-      );
-    } catch {
-      failed = true;
+    if (!reconcile) {
+      if (failed) throw Error("Partial reminder refresh");
+      break;
     }
-  if (failed) throw Error("Partial reminder refresh");
+    existing = new Set(await api.pending!());
+    if (
+      ![...existing].some(stale) &&
+      [...desired.keys()].every((id) => existing.has(id))
+    )
+      break;
+    if (attempt === 1) throw Error("Partial reminder refresh");
+  }
   return limited ? "limit" : "";
 }
 export function csv(data: string[][]) {
@@ -495,6 +518,12 @@ export function validateSnapshot(raw: unknown): State {
     }
   }
   if (
+    (s.portrait !== undefined &&
+      (typeof s.portrait !== "string" ||
+        s.portrait.length > 1500100 ||
+        !/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(
+          s.portrait,
+        ))) ||
     (s.name !== undefined && typeof s.name !== "string") ||
     (s.movements !== undefined &&
       (!Array.isArray(s.movements) ||

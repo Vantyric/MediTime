@@ -608,3 +608,125 @@ test("permission prompt resume preserves a requested test but erasure clears it"
   await sync(initial, api, now);
   assert.equal(ids.size, 0);
 });
+
+test("repair silently discarded reminders and warning once without touching confirmed IDs", async () => {
+  const ids = new Set(["test", "obsolete"]),
+    writes = new Map();
+  let removes = 0;
+  const write = async (id) => {
+    const n = (writes.get(id) ?? 0) + 1;
+    writes.set(id, n);
+    if (n === 1 && (writes.size === 1 || id.startsWith("renew-"))) return;
+    ids.add(id);
+  };
+  await sync(
+    longSchedule,
+    {
+      pending: async () => [...ids],
+      allowed: async () => true,
+      clear: async () => assert.fail(),
+      add: write,
+      renew: write,
+      remove: async (id) => {
+        if (++removes === 2) ids.delete(id);
+      },
+    },
+    now,
+  );
+  assert.equal(ids.size, 62);
+  assert(ids.has("test"));
+  assert(!ids.has("obsolete"));
+  assert.equal([...writes.values()].filter((n) => n === 2).length, 2);
+});
+test("a system queue that silently refuses writes reports partial coverage", async () => {
+  let count = 0;
+  await assert.rejects(
+    sync(
+      s,
+      {
+        pending: async () => [],
+        allowed: async () => true,
+        clear: async () => {},
+        remove: async () => {},
+        add: async () => {
+          count++;
+        },
+      },
+      now,
+    ),
+    /Partial/,
+  );
+  assert.equal(count, 12);
+});
+test("DST gaps advance by the missing duration and folds select first occurrence", () => {
+  try {
+    for (const [zone, date, time, iso] of [
+      ["Europe/London", "2027-03-28", "01:30", "2027-03-28T01:30Z"],
+      ["Europe/London", "2027-10-31", "01:30", "2027-10-31T00:30Z"],
+      ["America/New_York", "2027-03-14", "02:15", "2027-03-14T07:15Z"],
+      ["America/New_York", "2027-11-07", "01:30", "2027-11-07T05:30Z"],
+      ["Australia/Lord_Howe", "2027-10-03", "02:15", "2027-10-02T15:45Z"],
+    ]) {
+      refreshClock(zone);
+      assert.equal(wallTime(date, time), Date.parse(iso), zone + date);
+    }
+  } finally {
+    refreshClock();
+  }
+});
+test("valid but stale ciphertext cannot pass a staged write or checkpoint", async () => {
+  for (const stage of ["guard", "tmp", "checkpoint-next"]) {
+    const files = { data: "42", checkpoint: "41", protect: "40" };
+    const io = memory(files);
+    const original = io.write;
+    io.write = (name, v) => original(name, name === stage ? "39" : v);
+    await assert.rejects(
+      stage === "checkpoint-next"
+        ? journal.writeCopy(io, "43", decode)
+        : persist(io, "43", decode, stage === "guard"),
+      /mismatch/,
+    );
+    assert.equal(files.data, "42");
+    assert.equal(files.checkpoint, "41");
+    assert.equal(files.protect, "40");
+  }
+});
+test("portrait stays with its owner after switch, portable transfer and merge", async () => {
+  const portrait = "data:image/jpeg;base64,/9j/2Q==";
+  const a = {
+    ...s,
+    name: "A",
+    portrait,
+    family: [{ name: "B", meds: [], log: {} }],
+  };
+  const k = new Uint8Array(32);
+  const b = switchPerson(
+    validateSnapshot(await open(await seal(a, k, new Uint8Array(24)), k)),
+    0,
+  );
+  assert.equal(b.portrait, undefined);
+  assert.equal(b.family[0].portrait, portrait);
+  assert(!JSON.stringify(activeBackup(b)).includes(portrait));
+  assert.equal(switchPerson(b, 0).portrait, portrait);
+  assert.equal(
+    mergeProfile(b, activeBackup(a), "C").family[1].portrait,
+    portrait,
+  );
+  for (const bad of [
+    "https://example.org/image",
+    "file:///bad",
+    "data:image/jpeg;base64,AAAA",
+  ])
+    assert.throws(() => validateSnapshot({ ...a, portrait: bad }));
+});
+test("noncanonical base64 and excessive delimiters are rejected before opening", async () => {
+  const k = new Uint8Array(32),
+    text = await seal({}, k, new Uint8Array(24));
+  for (const bad of [
+    text + ".".repeat(100000),
+    text.replace("MT1.A", "MT1.!"),
+    text + "=",
+    text.slice(0, -1) + "!",
+  ])
+    await assert.rejects(open(bad, k));
+});

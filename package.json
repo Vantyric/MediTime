@@ -2,7 +2,7 @@
   "name": "meditime",
   "description": "MediTime",
   "license": "MIT",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "repository": "https://github.com/Vantyric/MediTime",
   "main": "index.ts",
   "dependencies": {
