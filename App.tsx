@@ -1494,7 +1494,6 @@ export default function App() {
                                 setReady(true);
                                 warn(t("تم الحفظ", "Saved"));
                               } catch {
-                                if (x === initial) failLoad(true);
                                 warn(t("تعذر الحفظ", "Save failed"));
                               } finally {
                                 lock(false);
