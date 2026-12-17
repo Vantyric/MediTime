@@ -742,3 +742,150 @@ test("an unresponsive scheduler releases the UI without reporting success", asyn
     /partial/,
   );
 });
+
+import { readFile } from "node:fs/promises";
+import { authorizeSession, confirmedTest } from "../core.ts";
+for (const version of ["0.1.0", "0.2.0", "rc1", "rc2"]) {
+  test("MT1 upgrade and local re-encryption from " + version, async () => {
+    const fixture = await readFile(
+      new URL("./fixtures/" + version + ".mt", import.meta.url),
+      "utf8",
+    );
+    const state = validateSnapshot(
+      await open(fixture, "Synthetic MT1 fixture only"),
+    );
+    assert.equal(state.meds[0].stock, 4);
+    assert.equal(Object.keys(state.log).length, 1);
+    assert.equal(state.meds[0].name, "Synthetic");
+    if (version !== "0.1.0") assert.equal(state.family[0].meds[0].stock, 5);
+    if (version === "rc2") assert.equal(state.portrait, state.meds[0].photo);
+    const k = crypto.getRandomValues(new Uint8Array(32));
+    const upgraded = { ...state, schema: 2 };
+    const data = await seal(
+      upgraded,
+      k,
+      crypto.getRandomValues(new Uint8Array(24)),
+    );
+    assert.deepEqual(validateSnapshot(await open(data, k)), upgraded);
+    assert.equal(activeBackup(upgraded).family?.length ?? 0, 0);
+  });
+}
+test("locked session fails closed on cancellation and OS errors", async () => {
+  for (const value of [false, null, undefined, 1, true])
+    assert.equal(
+      await authorizeSession(true, async () => value),
+      value === true,
+    );
+  assert.equal(
+    await authorizeSession(true, async () => {
+      throw Error();
+    }),
+    false,
+  );
+  assert.equal(await authorizeSession(false, async () => assert.fail()), true);
+});
+test("test registration checks silent drops and stops after two attempts", async () => {
+  let submits = 0,
+    waits = 0;
+  const submit = async () => submits++,
+    wait = async () => waits++;
+  await confirmedTest(
+    submit,
+    async () => (submits === 2 ? ["test"] : []),
+    wait,
+  );
+  assert.deepEqual([submits, waits], [2, 1]);
+  await assert.rejects(confirmedTest(submit, async () => [], wait));
+  assert.deepEqual([submits, waits], [4, 2]);
+  await confirmedTest(
+    async () => {
+      throw Error();
+    },
+    async () => ["test"],
+    async () => assert.fail(),
+  );
+});
+test("committed reset resumes after each interrupted cleanup", async () => {
+  for (const stop of [
+    "prev",
+    "protect",
+    "guard",
+    "legacy-pending",
+    ...journal.copies,
+    "reset",
+  ]) {
+    const files = Object.fromEntries(
+      ["data", "protect", "guard", "legacy-pending", ...journal.copies].map(
+        (k) => [k, "9"],
+      ),
+    );
+    const io = memory(files),
+      remove = io.remove;
+    io.remove = (k) => {
+      if (k === stop && files.data === "0") throw Error("interrupted");
+      remove(k);
+    };
+    await assert.rejects(persist(io, "0", decode, false, true), /interrupted/);
+    assert.equal(
+      await journal.finishReset(memory(files), async (x) => x === "0"),
+      true,
+    );
+    assert.deepEqual(files, { data: "0" });
+  }
+});
+test("mismatched or unauthenticated reset cannot purge backups", async () => {
+  journal.assertFresh(memory({}));
+  assert.throws(() => journal.assertFresh(memory({ reset: "0" })));
+  for (const data of ["0", "1"]) {
+    const files = { data, reset: "0", checkpoint: "7" };
+    assert.equal(
+      await journal.finishReset(memory(files), async () => false),
+      false,
+    );
+    if (data === "0")
+      await assert.rejects(
+        journal.finishReset(memory(files), async () => {
+          throw Error();
+        }),
+      );
+    else
+      assert.equal(
+        await journal.finishReset(memory(files), async () => true),
+        false,
+      );
+    assert.equal(files.checkpoint, "7");
+  }
+});
+test("100 days of quarter-hour refreshes retain slots without duplicates after late registration", async () => {
+  const ids = new Map(),
+    seen = new Set();
+  let hidden = true,
+    waits = 0;
+  const add = async (id, time) => {
+    assert.ok(!ids.has(id));
+    if (id.startsWith("mt-")) {
+      assert.ok(!seen.has(time));
+      seen.add(time);
+    }
+    ids.set(id, time);
+  };
+  const api = {
+    allowed: async () => true,
+    pending: async () => (hidden ? [] : [...ids.keys()]),
+    add,
+    renew: add,
+    remove: async (id) => ids.delete(id),
+    settle: async () => {
+      waits++;
+      hidden = false;
+    },
+  };
+  for (let i = 0; i < 9600; i++) {
+    const t = now + i * 900000;
+    for (const [id, time] of ids) if (time <= t) ids.delete(id);
+    await sync(longSchedule, api, t);
+    assert.equal(ids.size, 61);
+  }
+  assert.equal(waits, 1);
+  assert.equal(seen.size, 160);
+});

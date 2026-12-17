@@ -7,11 +7,19 @@ import * as P from "expo-print";
 import * as S from "expo-sharing";
 import { fromByteArray, toByteArray } from "base64-js";
 import { open, seal } from "./vault";
-import { initial, State, sync, validateSnapshot, refreshClock } from "./core";
+import {
+  confirmedTest,
+  initial,
+  State,
+  sync,
+  validateSnapshot,
+  refreshClock,
+} from "./core";
 const file = (name: string) => new File(Paths.document, name);
 import * as Auth from "expo-local-authentication";
 import {
   assertFresh,
+  finishReset,
   copies,
   readCopy,
   writeCopy,
@@ -36,6 +44,11 @@ const decode = async (v: string) => validateSnapshot(await open(v, key));
 export const hasProtection = () => io.exists("protect");
 export const rollback = async () => decode(await io.read("protect"));
 let key: Uint8Array;
+const completeReset = () =>
+  finishReset(io, async (text) => {
+    const state = await decode(text);
+    return JSON.stringify(state) === JSON.stringify({ ...initial, schema: 2 });
+  });
 export async function load(): Promise<State> {
   let raw = await K.getItemAsync("meditime");
   if (!raw) {
@@ -47,6 +60,7 @@ export async function load(): Promise<State> {
   }
   key = toByteArray(raw);
   if (key.length !== 32) throw Error("Invalid key");
+  await completeReset();
   const result = await recover(io, decode);
   // An interrupted legacy write may have a different authenticated generation.
   if (
@@ -74,14 +88,12 @@ export async function save(s: State, protect = false) {
     protect,
     s === initial,
   );
-  if (s === initial)
-    for (const n of [
-      "checkpoint",
-      "checkpoint-prev",
-      "checkpoint-next",
-      "legacy-pending",
-    ])
-      await io.remove(n);
+  if (s === initial) {
+    for (const name of ["MediTime.mt", "report.csv", "report.json"]) {
+      const f = new File(Paths.cache, name);
+      if (f.exists) f.delete();
+    }
+  }
 }
 export async function status() {
   const requests = await N.getAllScheduledNotificationsAsync();
@@ -101,15 +113,22 @@ export async function status() {
 }
 export async function testAlert() {
   if (!(await N.requestPermissionsAsync()).granted) throw Error();
-  return N.scheduleNotificationAsync({
-    identifier: "test",
-    content: { title: "MediTime", body: "اختبار • Test" },
-    trigger: {
-      type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: 10,
-    },
-  });
+  return confirmedTest(
+    () =>
+      N.scheduleNotificationAsync({
+        identifier: "test",
+        content: { title: "MediTime", body: "اختبار • Test" },
+        trigger: {
+          type: N.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: 10,
+        },
+      }),
+    async () =>
+      (await N.getAllScheduledNotificationsAsync()).map((x) => x.identifier),
+    settle,
+  );
 }
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 1200));
 N.setNotificationHandler({
   handleNotification: async () => ({
     shouldPlaySound: true,
@@ -175,6 +194,7 @@ async function run(s: State, ask = false) {
       },
     });
   return sync(s, {
+    settle,
     pending: async () =>
       (await N.getAllScheduledNotificationsAsync()).map((n) => n.identifier),
     remove: N.cancelScheduledNotificationAsync,

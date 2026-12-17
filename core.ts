@@ -392,6 +392,7 @@ export async function sync(
     add: (id: string, time: number) => Promise<unknown>;
     renew?: (id: string, time: number) => Promise<unknown>;
     pending?: () => Promise<string[]>;
+    settle?: () => Promise<void>;
     remove?: (id: string) => Promise<unknown>;
   },
   now = Date.now(),
@@ -461,6 +462,10 @@ export async function sync(
     )
       break;
     if (attempt === 1) throw Error("Partial reminder refresh");
+    if (api.settle) {
+      await api.settle();
+      existing = new Set(await api.pending!());
+    }
   }
   return limited ? "limit" : "";
 }
@@ -669,5 +674,33 @@ export async function waitForAlerts<T>(
     ]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+export async function confirmedTest(
+  submit: () => Promise<unknown>,
+  pending: () => Promise<string[]>,
+  wait: () => Promise<void>,
+) {
+  for (let i = 0; i < 2; i++) {
+    try {
+      await submit();
+    } catch {
+      /* A rejected call can still have registered. */
+    }
+    if ((await pending()).includes("test")) return;
+    if (i === 0) await wait();
+  }
+  throw Error("Test notification not registered");
+}
+export async function authorizeSession(
+  required: boolean,
+  authenticate: () => Promise<boolean>,
+) {
+  if (!required) return true;
+  try {
+    return (await authenticate()) === true;
+  } catch {
+    return false;
   }
 }

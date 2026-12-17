@@ -34,7 +34,7 @@ final class MediQA: XCTestCase {
     }
     tap("Save")
     tap("Home")
-    XCTAssertFalse(app.staticTexts["Reminder sync failed"].exists)
+    XCTAssertFalse(app.staticTexts.matching(NSPredicate(format:"label BEGINSWITH %@", "Reminder sync failed")).firstMatch.exists)
     app.terminate()
     let spring = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let banner = spring.descendants(matching: .any).matching(

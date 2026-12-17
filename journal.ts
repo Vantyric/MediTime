@@ -44,6 +44,10 @@ export async function persist(
     await io.remove("protect");
     await io.move("guard", "protect");
   }
+  if (erase) {
+    await io.write("reset", text);
+    if ((await io.read("reset")) !== text) throw Error("Reset staging failed");
+  }
   await io.write("tmp", text);
   const staged = await io.read("tmp");
   if (staged !== text) throw Error("Staged snapshot mismatch");
@@ -53,7 +57,8 @@ export async function persist(
     await io.move("data", "prev");
   } else await io.remove("data");
   await io.move("tmp", "data");
-  if (erase) for (const n of ["prev", "protect", "guard"]) await io.remove(n);
+  if (erase && !(await finishReset(io, async (value) => value === text)))
+    throw Error("Reset incomplete");
 }
 
 // A missing Keychain item must never silently orphan even a staging file.
@@ -65,6 +70,7 @@ export function assertFresh(io: Store) {
       "tmp",
       "prev",
       "guard",
+      "reset",
       "protect",
       "legacy-pending",
       ...copies,
@@ -111,4 +117,28 @@ export async function writeCopy(
     await io.move("checkpoint", "checkpoint-prev");
   } else await io.remove("checkpoint");
   await io.move("checkpoint-next", "checkpoint");
+}
+
+// A reset marker is valid only when it matches the committed ciphertext.
+// Never delete the current generation or recover from an uncommitted reset.
+export async function finishReset(
+  io: Store,
+  verifyEmpty: (text: string) => Promise<boolean>,
+) {
+  if (!io.exists("reset") || !io.exists("data")) return false;
+  const primary = await io.read("data");
+  if (primary !== (await io.read("reset")) || !(await verifyEmpty(primary)))
+    return false;
+  for (const name of [
+    "prev",
+    "protect",
+    "guard",
+    "tmp",
+    "legacy-pending",
+    ...copies,
+    "reset",
+  ]) {
+    if (io.exists(name)) await io.remove(name);
+  }
+  return true;
 }

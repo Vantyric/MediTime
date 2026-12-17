@@ -32,6 +32,7 @@ import {
   key,
   due,
   waitForAlerts,
+  authorizeSession,
   activeBackup,
   recordManual,
   mergeProfile,
@@ -97,7 +98,8 @@ export default function App() {
   );
   const writing = React.useRef(false);
   const [checkpointReady, setReady] = useState(false);
-  const authorize = async () => !s.biometric || D.authenticate("MediTime");
+  const authorize = async () =>
+    authorizeSession(!!s.biometric, () => D.authenticate("MediTime"));
   async function share(name: string, data: string) {
     if (await authorize())
       confirm(
@@ -217,7 +219,12 @@ export default function App() {
     } catch {
       if (refreshToken.current !== token) return;
       reportAlerts(undefined);
-      note(t("فشلت مزامنة التنبيهات", "Reminder sync failed"));
+      note(
+        t(
+          "فشلت مزامنة التنبيهات. راجع الإذن وأعد تشغيل الجهاز ثم حدّث التذكيرات.",
+          "Reminder sync failed. Check permission, restart the device and refresh reminders.",
+        ),
+      );
     }
   }, []);
   async function save(x: State, i = p, ask = false, protect = false) {
@@ -230,6 +237,7 @@ export default function App() {
       if (i !== p) nav(i);
       await refresh(x, ask);
     } catch {
+      if (x === initial) failLoad(true);
       warn(t("تعذر الحفظ", "Save failed"));
     } finally {
       writing.current = false;
@@ -264,9 +272,10 @@ export default function App() {
   }, [refresh]);
   useEffect(() => {
     let sub = AppState.addEventListener("change", (a) => {
-      if (a === "background" && s.biometric) {
-        hide(true);
+      if (a === "background") {
+        if (s.biometric) hide(true);
         pass("");
+        setImportName("");
       }
       if (a === "active" && !busy) {
         refreshClock();
@@ -1400,7 +1409,24 @@ export default function App() {
                           "تنبيه تجريبي بعد 10 ثوان",
                           "Test alert in 10 seconds",
                         ),
-                        () => D.testAlert(),
+                        async () => {
+                          try {
+                            await waitForAlerts(D.testAlert(), 45000);
+                            note(
+                              t(
+                                "سجّل النظام تنبيه الاختبار",
+                                "Test registered by system",
+                              ),
+                            );
+                          } catch {
+                            note(
+                              t(
+                                "لم يتأكد تسجيل الاختبار. راجع الإذن وأعد تشغيل الجهاز.",
+                                "Test not confirmed. Check permission and restart the device.",
+                              ),
+                            );
+                          }
+                        },
                       ),
                       b(
                         t("صامت", "Silent"),
@@ -1468,6 +1494,7 @@ export default function App() {
                                 setReady(true);
                                 warn(t("تم الحفظ", "Saved"));
                               } catch {
+                                if (x === initial) failLoad(true);
                                 warn(t("تعذر الحفظ", "Save failed"));
                               } finally {
                                 lock(false);
