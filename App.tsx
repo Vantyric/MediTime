@@ -31,6 +31,7 @@ import {
   shift,
   key,
   due,
+  waitForAlerts,
   activeBackup,
   recordManual,
   mergeProfile,
@@ -187,13 +188,22 @@ export default function App() {
         { text: t("تأكيد", "Confirm"), onPress: f },
       ]);
   }
+  const refreshToken = React.useRef(0);
   const lastRefresh = React.useRef(0);
   const refresh = React.useCallback(async (x: State, ask = false) => {
     const t = (a: string, b: string) => (x.ar ? a : b);
+    const token = ++refreshToken.current;
     try {
       lastRefresh.current = Date.now();
-      let r = await D.schedule(x, ask);
-      if (!web) reportAlerts(await D.status());
+      const { r, status } = await waitForAlerts(
+        (async () => {
+          const r = await D.schedule(x, ask);
+          return { r, status: web ? undefined : await D.status() };
+        })(),
+        ask ? 45000 : 10000,
+      );
+      if (refreshToken.current !== token) return;
+      if (status) reportAlerts(status);
       note(
         r === "denied"
           ? t(
@@ -205,6 +215,7 @@ export default function App() {
             : "",
       );
     } catch {
+      if (refreshToken.current !== token) return;
       reportAlerts(undefined);
       note(t("فشلت مزامنة التنبيهات", "Reminder sync failed"));
     }

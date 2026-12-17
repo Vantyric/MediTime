@@ -653,3 +653,21 @@ export function recordManual(s: State, id: string, now = Date.now()) {
   if (s.log[key(entry)]) throw Error("Already recorded this minute");
   return mark(s, entry, 1);
 }
+
+// Only bound the UI wait. Native scheduling remains serialized even if late.
+export async function waitForAlerts<T>(
+  operation: Promise<T>,
+  ms = 10000,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error("Reminder timeout")), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

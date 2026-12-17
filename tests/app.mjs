@@ -730,3 +730,15 @@ test("noncanonical base64 and excessive delimiters are rejected before opening",
   ])
     await assert.rejects(open(bad, k));
 });
+import { waitForAlerts } from "../core.ts";
+test("an unresponsive scheduler releases the UI without reporting success", async () => {
+  await assert.rejects(
+    waitForAlerts(new Promise(() => {}), 5),
+    /Reminder timeout/,
+  );
+  assert.equal(await waitForAlerts(Promise.resolve("limit")), "limit");
+  await assert.rejects(
+    waitForAlerts(Promise.reject(Error("partial"))),
+    /partial/,
+  );
+});
