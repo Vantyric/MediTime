@@ -6,3 +6,6 @@ All profiles share one key. Local checkpoints and previous generations may conta
 A single snapshot is costly. The 100k row RC benchmark was about 383 MiB process RSS. No supported phone capacity is claimed. Schema 2 has no safe downgrade path. Avoid concurrent device actions during a restore. Archived medicine history and retroactive edits require review. Stock warnings are in-app. Visit notes combine several fields. Monthly dates missing in a month are skipped. Only schedule combinations matching all selected filters run.
 
 See FEATURE-MATRIX.md for missing scope. No store distribution, medical device status or third-party certification.
+
+## RC2 • simulator warning
+If the app reports a reminder synchronization failure, pending coverage is unknown. On iOS 27.3 a system request stalled after restart. Build 5 limits the interface wait, but a pending native call may still block subsequent requests. Never assume delivery based on the schedule. Android can delay a scheduled alert even when the device shows the request.

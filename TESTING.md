@@ -30,3 +30,5 @@ Run the following native tests in separate copies of tests/apple, on isolated si
 
 - After MediQA and granting permission in AlertQA, run SCHEDULED_TEST=1. Avoid crossing midnight or coinciding with another alert. It adds a synthetic medicine, closes the process and looks for a generic SpringBoard banner. Failure to see it is inconclusive about OS delivery.
 - After StockQA, run EXPORT_TEST=1. Replace QA_FIXTURE_PASSWORD only in a disposable copy of ExportQA.swift with a random numeric fixture of at least 12 digits. Capture both distinct MediTime.mt cache files during the share sheets on the dedicated simulator. Keep these and the fixture password outside Git. With MEDITIME_FIXTURE_PASSWORD supplied locally, run `node --experimental-strip-types tests/verify-exports.mjs individual.mt household.mt`. The Swift journey alone cannot establish successful export. This checks the pre-share payloads, not the final destination.
+
+Use FRESH_SCHEDULED_TEST=1 for the clean simulator variant with onboarding and notification consent (tested on iOS 26.5).

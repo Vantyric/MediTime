@@ -5,7 +5,7 @@
 
 [العربية](README.ar.md) · MIT · Mohammed Hussein Kazem Kareem
 
-A local-first medication organizer for iOS and Android. **v1.0.0-rc.1 • evaluation only.** Native version 0.9.0 (3). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
+A local-first medication organizer for iOS and Android. **v1.0.0-rc.2 • evaluation only.** Native version 0.9.1 (5). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
 
 <img src="docs/home.png" width="280" alt="Arabic schedule"> <img src="docs/medicines.png" width="280" alt="English inventory in dark mode">
 
@@ -59,10 +59,17 @@ Local family profiles, visits, archive, refill and fractional stock, reversible 
 [Installation](INSTALLATION.md) · [Testing](TESTING.md) · [Acceptance](FEATURE-MATRIX.md) · [0.2.0 archive](MediTime-Final-Report.md) · [Limitations](KNOWN-LIMITATIONS.md)
 
 ## Release candidate
-[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.1) · [Arabic report](RC-REPORT.ar.md) · [Evidence](RC-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
+[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.2) · [Arabic report](RC2-REPORT.ar.md) · [Evidence](RC2-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
 
 <img src="docs/large-ar.png" width="255" alt="Arabic large controls"> <img src="docs/range.png" width="255" alt="Filtered report with status bars">
 
 Use **As needed without reminders** for manual logging only. Choose **Log intake now** after an event, then confirm. The app records one entry per minute per medicine. It does not suggest a dose. In Privacy, use **Back up current person** to export independently. Give a new unique name and choose **Import one profile** to add without replacing the household. Full restore replaces all profiles and disables reminders. Do not downgrade a live vault.
 
 Run npm ci with lifecycle scripts enabled. The version-checked installation hook removes the default network requirement for the local Expo worker. Android compiles that module from source. Regenerate native projects in a fresh development copy after changing native settings. See [build notes](INSTALLATION.md).
+
+### RC2 verification
+After submitting reminders, MediTime reads the system queue and retries missing entries once. An incomplete refresh is reported. While active, the UI requests a refresh roughly every 15 minutes. The OS may delay background work. Reopen daily and after travel. The new profile photo control accepts a small JPEG and includes it in the encrypted record. Only use synthetic fixtures during evaluation.
+
+<img src="docs/profile-photo.png" width="260" alt="Profile photo and profile switcher in the offline browser test">
+
+**RC2 warning** • The 27.3 iOS simulator returned errors adding notifications, even with permission granted. A 26.5 simulator showed the scheduled banner. See [results](RC2-EVIDENCE.md).

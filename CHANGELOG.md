@@ -17,3 +17,10 @@ Reconcile reminders, preserve asynchronous writes, inspect legacy pending data, 
 - Stream planned occurrences, avoid generating reports on unrelated screens, split family and reports screens, support date ranges, status bars, localized digits and larger controls.
 - Add manual as-needed logs, additive single-person restore, verified checkpoint fallback and extra missing-key guards.
 - Exercise interruption, disk full, migration, reboot, keyguard, saver mode and offline recovery. See RC-EVIDENCE.md. No production signing or store submission.
+
+## v1.0.0-rc.2 • 17 December 2026
+- Check pending reminder identifiers, repair partial registration once, retry via background registration when possible and replenish during extended foreground use. Warn when limited coverage falls below one day.
+- Handle DST gaps and folds in the travel conversion. Add tests for London, New York and Lord Howe.
+- Verify staged content before rotation. Reject malformed MT1 encoding and oversized exports. Check the portable file before sharing.
+- Add isolated profile JPEG controls, accessibility labels, a browser picker test and native export and scheduled reminder probes. Native evaluation version 0.9.1 (5).
+- Build 5 bounds reminder UI waits while preserving the serialized native task queue. Pending native operations may still require an app restart. See RC2-EVIDENCE.md for the iOS simulator limitation.

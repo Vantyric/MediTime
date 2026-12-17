@@ -170,14 +170,14 @@
     "decision": "PASS"
   },
   {
-    "feature": "تصدير جميع الملفات بكلمة مرور",
+    "feature": "تصدير الأسرة بكلمة مرور",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "المحمول",
-    "evidence": "اختبار سابق لملف واحد",
-    "remaining": "تعدد الأشخاص يحتاج فحصًا",
+    "test": "PASS",
+    "platform": "iOS 27.3 وNode",
+    "evidence": "تصدير ملفين شخصيين وفك تشفير النسخة الكاملة",
+    "remaining": "قبل المشاركة فقط، لا تحقق من وجهة خارجية",
     "priority": "P1",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
     "feature": "نسخة مستقلة واستيراد شخص دون استبدال الأسرة",
@@ -373,9 +373,9 @@
     "feature": "بناء وتشغيل محاكي iOS",
     "implementation": "PASS",
     "test": "PASS",
-    "platform": "Xcode",
-    "evidence": "iOS 27.3 • رحلة 101.591 ثانية",
-    "remaining": "تثبيت الهاتف غير متاح",
+    "platform": "iOS 27.3",
+    "evidence": "البناء 5 • 130.403 ثانية لاستعادة السجل",
+    "remaining": "محاكي فقط",
     "priority": "P0",
     "decision": "PASS"
   },
@@ -474,8 +474,8 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "بغداد ولندن ودبي • إزاحة ساعة لدبي",
-    "remaining": "يحتاج فتح التطبيق أو التجديد في الخلفية",
+    "evidence": "57 طلبًا في المدن الثلاث وتحرك وقت الطلب الأول",
+    "remaining": "عند العودة أو تشغيل مهمة الخلفية",
     "priority": "P0",
     "decision": "PASS"
   },
@@ -564,20 +564,20 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "المحاكيان",
-    "evidence": "ظهور Sample في النسخة المحدثة",
+    "evidence": "RC1 • ظهور Sample في النسخة المحدثة",
     "remaining": "عينة صغيرة دون تحقق كامل من الصور",
     "priority": "P0",
     "decision": "PASS"
   },
   {
     "feature": "صور ملفات الأشخاص",
-    "implementation": "NOT IMPLEMENTED",
-    "test": "NOT IMPLEMENTED",
-    "platform": "الكل",
-    "evidence": "صورة الدواء فقط",
-    "remaining": "تبقى خارج هذا المرشح",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Web وNode",
+    "evidence": "اختيار JPEG والتبديل والعودة والإزالة وعزل النسخ",
+    "remaining": "منتقي الصور الأصلي غير مختبر",
     "priority": "P2",
-    "decision": "NOT IMPLEMENTED"
+    "decision": "PASS"
   },
   {
     "feature": "تسليم التنبيه في قفل iOS وتوفير الطاقة",
@@ -590,33 +590,93 @@
     "decision": "NOT TESTED"
   },
   {
-    "feature": "تصدير شخص واحد من هاتف",
+    "feature": "تصدير الشخص الحالي",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "iOS وAndroid",
-    "evidence": "اختبار منطق فقط",
-    "remaining": "يلزم فحص كل منتقي",
+    "test": "PASS",
+    "platform": "iOS 27.3 وNode",
+    "evidence": "الملف الفردي بلا أسرة والتنبيهات معطلة",
+    "remaining": "لم تُختبر وجهة المشاركة أو Android",
     "priority": "P0",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
     "feature": "أول تنبيه اختبار بعد منح الإذن",
     "implementation": "PASS",
-    "test": "PASS",
+    "test": "FAIL",
     "platform": "iOS 27.3",
-    "evidence": "AlertQA.swift • لافتة النظام في تثبيت جديد",
-    "remaining": "لا يثبت وصول الجرعات",
+    "evidence": "خطأ عند إضافة الطلب بعد الموافقة",
+    "remaining": "إعادة الفحص على هاتف ومحاكي مستقل",
     "priority": "P0",
-    "decision": "PASS"
+    "decision": "FAIL"
   },
   {
     "feature": "دمج ملف MT1 قديم من iOS",
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "Downloads • ظهور Sample في الشخصين بعد إعادة التشغيل والتبديل",
+    "evidence": "RC1 • Downloads • ظهور Sample في الشخصين بعد إعادة التشغيل والتبديل",
     "remaining": "بيانات اصطناعية صغيرة",
     "priority": "P0",
     "decision": "PASS"
+  },
+  {
+    "feature": "إصلاح طلب أسقطه النظام بصمت",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "إعادة واحدة للطلب المفقود والتحذير",
+    "remaining": "المحاكاة لا تثبت تسليم النظام",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "انتقال التوقيت الصيفي",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "خمس حالات في لندن ونيويورك ولورد هاو",
+    "remaining": "يحتاج تحققًا على الأجهزة",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "كشف إعادة كتابة بيانات قديمة صحيحة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Node",
+    "evidence": "الملف المرحلي والنسخة المحمية ونسخة الجهاز",
+    "remaining": "لا يغطي كل أعطال التخزين",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "وصول إشعار موعد أثناء القفل مع توفير الطاقة",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "Android 15",
+    "evidence": "رصد بعد 24 و65 ثانية",
+    "remaining": "قفل سحب، لا ضمان للدقة",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "ظهور تذكير مجدول بعد إغلاق التطبيق",
+    "implementation": "PASS",
+    "test": "PASS",
+    "platform": "iOS 26.5",
+    "evidence": "لافتة عامة على الشاشة الرئيسية",
+    "remaining": "عينة واحدة",
+    "priority": "P0",
+    "decision": "PASS"
+  },
+  {
+    "feature": "تسجيل طلبات التذكير العادية",
+    "implementation": "PASS",
+    "test": "FAIL",
+    "platform": "iOS 27.3",
+    "evidence": "خطأ في النظام وقائمة فارغة",
+    "remaining": "السبب غير محسوم",
+    "priority": "P0",
+    "decision": "FAIL"
   }
 ]

@@ -22,3 +22,6 @@ No release tag, store submission or paid service is part of this preview.
 - [x] Exercise Android emulator keyguard, battery saver, permission changes, background reconciliation without connectivity and reboot. Recheck on physical devices before promotion.
 - [ ] Measure long unattended renewal, DST and lock behavior on both physical platforms.
 - [ ] Confirm signed production builds, accessibility readers, multi-profile image round trips and the remaining matrix.
+
+## RC2 • HOLD for stable
+The hosted source checks and local simulator builds do not establish physical-device delivery. Keep the real-device, unattended renewal, authentication and distribution gates open. See RC2-EVIDENCE.md.

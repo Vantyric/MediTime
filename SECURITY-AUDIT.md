@@ -9,3 +9,6 @@ Internal engineering review using the [MASVS](https://mas.owasp.org/MASVS/) cate
 
 ## RC1 • 2026-12-17
 Reviewed encrypted generation handling, task registration, profile import, exports, Android manifest and update paths. The two native task sources are SHA-256 checked before installation-time edits. Recheck these digests and network constraints when upgrading Expo. A single optional lock still protects the whole household. The foreground gates do not prevent the OS worker from processing a readable primary. Device storage restrictions may defer work. No endpoint or remote logging was added. The bundler and Xcode produced warning-level messages. Signing, screen snapshots, biometric fallback and third-party assessment remain open.
+
+## RC2
+Tested canonical MT1 envelope rejection, staged content matching, optional JPEG profile isolation and both iOS export scopes. Interrupted share can retain encrypted cache data. The export cap is checked after serialization, so very large records may still exhaust memory. One shared device key covers the household. npm and OSV checks do not certify the native SDKs.

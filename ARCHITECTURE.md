@@ -12,3 +12,6 @@ Navigation.tsx renders five primary tabs. App.tsx still hosts most screens. Stat
 
 ## RC1 changes
 ReportsScreen.tsx and FamilyScreen.tsx consume the typed control interface in Controls.ts. The state owner and remaining routes stay in App.tsx. The schedule streams active occurrences and looks up explicit overrides by key. Manual records appear in history without planned rows. Device background tasks read only the committed encrypted primary, never create keys or promote files, and reuse the same notification reconciliation as foreground activation. In-process calls are serialized. Concurrent runtimes and arbitrary process death are not transactionally coordinated. No hardware timing guarantee.
+
+## RC2
+Queue reconciliation now observes system identifiers and performs at most one repair pass. The foreground clock reuses the existing timer. ProfilePhoto owns JPEG selection. Person projections include the optional portrait even when absent so switching to an empty profile cannot inherit the previous image.
