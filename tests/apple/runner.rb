@@ -1,7 +1,11 @@
 require 'xcodeproj'
 p=Xcodeproj::Project.new('QA.xcodeproj')
 t=p.new_target(:ui_test_bundle,'MediQA',:ios,'16.4')
-source = if ENV['STOCK_TEST'] == '1'
+source = if ENV['EXPORT_TEST'] == '1'
+           'ExportQA.swift'
+         elsif ENV['SCHEDULED_TEST'] == '1'
+           'ScheduledQA.swift'
+         elsif ENV['STOCK_TEST'] == '1'
            'StockQA.swift'
          elsif ENV['ALERT_TEST'] == '1'
            'AlertQA.swift'

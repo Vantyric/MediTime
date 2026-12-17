@@ -21,3 +21,12 @@ Use one empty, disposable profile and an encrypted legacy MT1 fixture with a kno
 After the local web export is served on port 8157, run `node tests/stock.mjs`. It sets the browser date to January 31, 2027, disconnects the network after page load and creates independent profiles for each scenario. Two half-unit uses exhaust one unit on March 31 for the monthly fixture and February 3 for the three-day fixture. The warning boundary is 30 days inclusive. The displayed expiry is checked independently of the warning.
 
 For the native stock test, run `STOCK_TEST=1 ruby runner.rb` in a separate copy of tests/apple before the usual Xcode test command, with a fresh dedicated iPhone simulator and the candidate app installed. The test creates a synthetic interval schedule, checks the input values and opens the expiry warning to inspect the displayed depletion date. Avoid crossing local midnight during the run. The test records synthetic data. Use an independent simulator for each run.
+
+## RC2 verification
+
+Run the existing web export on port 8157 and execute `node tests/portrait.mjs`. The browser creates a synthetic JPEG, imports it through the file input, switches profiles and verifies isolation, accessibility naming and removal.
+
+Run the following native tests in separate copies of tests/apple, on isolated simulator data only. Use the existing runner and Xcode invocation with the following environment flags when generating each QA project.
+
+- After MediQA and granting permission in AlertQA, run SCHEDULED_TEST=1. Avoid crossing midnight or coinciding with another alert. It adds a synthetic medicine, closes the process and looks for a generic SpringBoard banner. Failure to see it is inconclusive about OS delivery.
+- After StockQA, run EXPORT_TEST=1. Replace QA_FIXTURE_PASSWORD only in a disposable copy of ExportQA.swift with a random numeric fixture of at least 12 digits. Capture both distinct MediTime.mt cache files during the share sheets on the dedicated simulator. Keep these and the fixture password outside Git. With MEDITIME_FIXTURE_PASSWORD supplied locally, run `node --experimental-strip-types tests/verify-exports.mjs individual.mt household.mt`. The Swift journey alone cannot establish successful export. This checks the pre-share payloads, not the final destination.
