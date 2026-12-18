@@ -2,11 +2,11 @@
   "expo": {
     "name": "MediTime",
     "slug": "meditime",
-    "version": "0.9.2",
+    "version": "0.9.3",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.vantyric.meditime",
-      "buildNumber": "6"
+      "buildNumber": "7"
     },
     "android": {
       "package": "com.vantyric.meditime",
@@ -16,7 +16,7 @@
         "android.permission.CAMERA",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
-      "versionCode": 6
+      "versionCode": 7
     },
     "plugins": [
       "expo-notifications",

@@ -6,7 +6,7 @@ export function send(name: string, value: string) {
   let a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([value]));
   a.download = name;
-  a.click();
+  try { a.click(); } finally { setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 }
 export const recovered = false;
 export const hasProtection = () => false;

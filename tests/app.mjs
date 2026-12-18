@@ -745,7 +745,7 @@ test("an unresponsive scheduler releases the UI without reporting success", asyn
 
 import { readFile } from "node:fs/promises";
 import { authorizeSession, confirmedTest } from "../core.ts";
-for (const version of ["0.1.0", "0.2.0", "rc1", "rc2"]) {
+for (const version of ["0.1.0", "0.2.0", "rc1", "rc2", "rc3"]) {
   test("MT1 upgrade and local re-encryption from " + version, async () => {
     const fixture = await readFile(
       new URL("./fixtures/" + version + ".mt", import.meta.url),
@@ -758,7 +758,7 @@ for (const version of ["0.1.0", "0.2.0", "rc1", "rc2"]) {
     assert.equal(Object.keys(state.log).length, 1);
     assert.equal(state.meds[0].name, "Synthetic");
     if (version !== "0.1.0") assert.equal(state.family[0].meds[0].stock, 5);
-    if (version === "rc2") assert.equal(state.portrait, state.meds[0].photo);
+    if (version === "rc2" || version === "rc3") assert.equal(state.portrait, state.meds[0].photo);
     const k = crypto.getRandomValues(new Uint8Array(32));
     const upgraded = { ...state, schema: 2 };
     const data = await seal(
@@ -888,4 +888,32 @@ test("100 days of quarter-hour refreshes retain slots without duplicates after l
   }
   assert.equal(waits, 1);
   assert.equal(seen.size, 160);
+});
+
+test("old test identifier cannot confirm a rejected replacement", async () => {
+  let cancelled = 0;
+  await assert.rejects(confirmedTest(
+    async () => assert.fail("must not overwrite a stale request"),
+    async () => ["test"], async () => {}, async () => cancelled++,
+  ), /Previous test/);
+  assert.equal(cancelled, 1);
+});
+
+test("late test registration is observed before resubmission", async () => {
+  let submissions = 0, visible = false;
+  await confirmedTest(async () => submissions++, async () => visible ? ["test"] : [],
+    async () => { visible = true; }, async () => assert.fail());
+  assert.equal(submissions, 1);
+});
+
+test("test replacement preserves non-test reminders", async () => {
+  const queue = new Set(["test", "mt-1", "renew-1"]);
+  let removed = false;
+  await confirmedTest(async () => {
+    assert.equal(removed, true);
+    queue.add("test");
+  }, async () => [...queue], async () => assert.fail(), async () => {
+    removed = queue.delete("test");
+  });
+  assert.deepEqual([...queue], ["mt-1", "renew-1", "test"]);
 });

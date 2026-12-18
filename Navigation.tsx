@@ -33,7 +33,8 @@ export function Navigation({
             titles[id] + " · " + (titles[0] === "Home" ? "Tab" : "تبويب")
           }
           accessibilityRole="tab"
-          accessibilityState={{ selected: page === id }}
+          accessibilityLanguage={titles[0] === "Home" ? "en" : "ar"}
+          accessibilityState={{ selected: page === id, disabled: busy }}
           onPress={() => nav(id)}
           style={{
             flex: 1,

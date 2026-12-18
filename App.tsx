@@ -10,6 +10,7 @@ import {
   Image,
   Alert,
   Platform,
+  Linking,
   AppState,
   LayoutAnimation,
   AccessibilityInfo,
@@ -66,6 +67,7 @@ function warn(v: string) {
 export default function App() {
   const [state, set] = useState(initial),
     scheme = useColorScheme(),
+    [testResult, setTestResult] = useState<"denied" | "registered" | "failed" | "checking">(),
     [blocked, hide] = useState(false),
     [reduced, reduce] = useState(false),
     [familyName, rename] = useState(""),
@@ -234,6 +236,7 @@ export default function App() {
     try {
       await D.save(x, protect);
       set(x);
+      if (!x.ready) setTestResult(undefined);
       if (i !== p) nav(i);
       await refresh(x, ask);
     } catch {
@@ -300,6 +303,7 @@ export default function App() {
   }, [now, s, busy, refresh]);
   const l = (v: string, size = 17, color = ink) => (
     <Text
+      accessibilityLanguage={s.ar ? "ar" : "en"}
       style={{
         color,
         fontSize: s.senior ? size + 4 : size,
@@ -316,6 +320,7 @@ export default function App() {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={v}
+      accessibilityLanguage={s.ar ? "ar" : "en"}
       disabled={busy}
       accessibilityState={{ disabled: busy, selected: on }}
       key={v}
@@ -1410,24 +1415,28 @@ export default function App() {
                           "Test alert in 10 seconds",
                         ),
                         async () => {
+                          if (testResult === "checking") return;
+                          setTestResult("checking");
                           try {
-                            await waitForAlerts(D.testAlert(), 45000);
-                            note(
-                              t(
-                                "سجّل النظام تنبيه الاختبار",
-                                "Test registered by system",
-                              ),
-                            );
+                            setTestResult(await waitForAlerts(D.testAlert(), 45000));
                           } catch {
-                            note(
-                              t(
-                                "لم يتأكد تسجيل الاختبار. راجع الإذن وأعد تشغيل الجهاز.",
-                                "Test not confirmed. Check permission and restart the device.",
-                              ),
-                            );
+                            setTestResult("failed");
                           }
                         },
                       ),
+                      testResult && (
+                        <View accessibilityLiveRegion="polite" accessibilityRole="alert">
+                          {l(testResult === "checking"
+                            ? t("جارٍ التحقق من التسجيل…", "Checking registration…")
+                            : testResult === "denied"
+                            ? t("الإذن مرفوض. اسمح بالإشعارات ثم أعد الاختبار.", "Permission denied. Allow notifications and retry.")
+                            : testResult === "registered"
+                            ? t("سُجّل الاختبار. تحقق من ظهوره بعد عشر ثوانٍ.", "Test registered. Check for a banner in ten seconds.")
+                            : t("لم يتأكد تسجيل الاختبار. لا تعتمد على التنبيهات. أعد تشغيل الجهاز ثم أعد الاختبار.", "Test not confirmed. Do not rely on alerts. Restart your device and retry."))}
+                        </View>
+                      ),
+                      (testResult === "denied" || testResult === "failed" || alerts?.allowed === false) &&
+                        b(t("فتح إعدادات التطبيق", "Open app settings"), () => Linking.openSettings()),
                       b(
                         t("صامت", "Silent"),
                         () => save({ ...s, silent: !s.silent }),

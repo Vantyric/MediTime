@@ -681,7 +681,13 @@ export async function confirmedTest(
   submit: () => Promise<unknown>,
   pending: () => Promise<string[]>,
   wait: () => Promise<void>,
+  cancelPrevious?: () => Promise<unknown>,
 ) {
+  if (cancelPrevious && (await pending()).includes("test")) {
+    await cancelPrevious();
+    if ((await pending()).includes("test"))
+      throw Error("Previous test still pending");
+  }
   for (let i = 0; i < 2; i++) {
     try {
       await submit();
@@ -689,7 +695,10 @@ export async function confirmedTest(
       /* A rejected call can still have registered. */
     }
     if ((await pending()).includes("test")) return;
-    if (i === 0) await wait();
+    if (i === 0) {
+      await wait();
+      if ((await pending()).includes("test")) return;
+    }
   }
   throw Error("Test notification not registered");
 }

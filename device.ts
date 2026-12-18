@@ -49,7 +49,15 @@ const completeReset = () =>
     const state = await decode(text);
     return JSON.stringify(state) === JSON.stringify({ ...initial, schema: 2 });
   });
+function clearExportCache() {
+  for (const name of ["MediTime.mt", "report.csv", "report.json"]) {
+    const f = new File(Paths.cache, name);
+    if (f.exists) f.delete();
+  }
+}
 export async function load(): Promise<State> {
+  // A killed share sheet might never have reached its finally block.
+  try { clearExportCache(); } catch { /* never block access to records */ }
   let raw = await K.getItemAsync("meditime");
   if (!raw) {
     assertFresh(io);
@@ -88,12 +96,7 @@ export async function save(s: State, protect = false) {
     protect,
     s === initial,
   );
-  if (s === initial) {
-    for (const name of ["MediTime.mt", "report.csv", "report.json"]) {
-      const f = new File(Paths.cache, name);
-      if (f.exists) f.delete();
-    }
-  }
+  if (s === initial) clearExportCache();
 }
 export async function status() {
   const requests = await N.getAllScheduledNotificationsAsync();
@@ -111,9 +114,16 @@ export async function status() {
     last: pending.at(-1),
   };
 }
-export async function testAlert() {
-  if (!(await N.requestPermissionsAsync()).granted) throw Error();
-  return confirmedTest(
+let testing: Promise<"denied" | "registered"> | undefined;
+export function testAlert() {
+  return testing ??= runTest().finally(() => { testing = undefined; });
+}
+async function runTest(): Promise<"denied" | "registered"> {
+  await N.setNotificationChannelAsync("default", {
+    name: "MediTime", importance: N.AndroidImportance.HIGH,
+  });
+  if (!(await N.requestPermissionsAsync()).granted) return "denied";
+  await confirmedTest(
     () =>
       N.scheduleNotificationAsync({
         identifier: "test",
@@ -126,7 +136,9 @@ export async function testAlert() {
     async () =>
       (await N.getAllScheduledNotificationsAsync()).map((x) => x.identifier),
     settle,
+    () => N.cancelScheduledNotificationAsync("test"),
   );
+  return "registered";
 }
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 1200));
 N.setNotificationHandler({
@@ -217,7 +229,7 @@ export async function send(name: string, value: string) {
   let f = new File(Paths.cache, name);
   try {
     await f.write(value);
-    if (name === "MediTime.mt" && (await f.text()) !== value)
+    if ((await f.text()) !== value)
       throw Error("Incomplete export");
     await share(f);
   } finally {

@@ -7,3 +7,5 @@ One taken entry reduces stock from five to four. Schema 2 includes a second
 profile with the same medication ID and original stock. RC2 includes a portrait.
 The image marker tests preservation of bytes, not image rendering. These cover
 forward import and local re-encryption, not device installs or downgrades.
+
+RC3 → f4895a9 uses the same synthetic profile and image marker as RC2.
