@@ -14,7 +14,7 @@ final class MediQA: XCTestCase {
   }
   // Run only on the isolated synthetic journey simulator after testJourney.
   func testSyntheticReset() throws {
-    try XCTSkipUnless(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] == "MediTimeRC3Journey")
+    try XCTSkipUnless(["MediTimeRC3Journey", "MediTimeRC4Journey"].contains(ProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] ?? ""))
     continueAfterFailure = false
     app.launch()
     XCTAssertTrue(app.staticTexts["Taken 1 / 2"].waitForExistence(timeout: 10))

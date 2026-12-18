@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+# Two CocoaPods spec SHA-1 checksums verified in independent resolutions.
+# Match only the exact generated digests in this one lockfile.
+[[allowlists]]
+description = "RC4 CocoaPods spec checksums"
+condition = "AND"
+paths = ['''^native/Podfile\.lock$''']
+regexTarget = "secret"
+regexes = [
+  '''^bed4d1e82a02a372fc7e2d82d9cde527a9a60e95$''',
+  '''^d853f691d3945c48777546c233c9cc4b26bff4dd$''',
+]

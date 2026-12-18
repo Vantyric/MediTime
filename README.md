@@ -5,7 +5,7 @@
 
 [العربية](README.ar.md) · MIT · Mohammed Hussein Kazem Kareem
 
-A local-first medication organizer for iOS and Android. **v1.0.0-rc.3 • evaluation only.** Native version 0.9.2 (6). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
+A local-first medication organizer for iOS and Android. **v1.0.0-rc.4 • evaluation only.** Native version 0.9.3 (7). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
 
 <img src="docs/home.png" width="280" alt="Arabic schedule"> <img src="docs/medicines.png" width="280" alt="English inventory in dark mode">
 
@@ -59,7 +59,7 @@ Local family profiles, visits, archive, refill and fractional stock, reversible 
 [Installation](INSTALLATION.md) · [Testing](TESTING.md) · [Acceptance](FEATURE-MATRIX.md) · [0.2.0 archive](MediTime-Final-Report.md) · [Limitations](KNOWN-LIMITATIONS.md)
 
 ## Release candidate
-[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.3) · [Arabic report](RC3-REPORT.ar.md) · [Evidence](RC3-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
+[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.4) · [Previous RC3 report](RC3-REPORT.ar.md) · [Evidence](RC4-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
 
 <img src="docs/large-ar.png" width="255" alt="Arabic large controls"> <img src="docs/range.png" width="255" alt="Filtered report with status bars">
 
@@ -67,11 +67,15 @@ Use **As needed without reminders** for manual logging only. Choose **Log intake
 
 Run npm ci with lifecycle scripts enabled. The version-checked installation hook removes the default network requirement for the local Expo worker. Android compiles that module from source. Regenerate native projects in a fresh development copy after changing native settings. See [build notes](INSTALLATION.md).
 
-### RC3 verification
+### RC4 verification
 After submitting reminders, MediTime reads the system queue and retries missing entries once. An incomplete refresh is reported. While active, the UI requests a refresh roughly every 15 minutes. The OS may delay background work. Reopen daily and after travel. The new profile photo control accepts a small JPEG and includes it in the encrypted record. Only use synthetic fixtures during evaluation.
 
 <img src="docs/profile-photo.png" width="260" alt="Profile photo and profile switcher in the offline browser test">
 
-**RC3 warning** • Test alerts now check registration and flag a missing request. iOS 27.3 simulator runs exposed a missing local notification client. Verify permission and registration after restart. Delivery remains unproven on phones. Do not depend on this build for medication reminders.
+**RC4 warning** • Test alerts now check registration and flag a missing request. iOS 27.3 simulator runs exposed a missing local notification client. Use [the simulator installer](INSTALLATION.md) to wait for SpringBoard before first install. Confirm banner delivery separately. Delivery remains unproven on phones. Do not depend on this build for medication reminders.
 
-[Migration fixtures](tests/fixtures) exercise four previous exports. Interrupted erase can resume after an authenticated empty snapshot was committed. Copies already shared outside the application remain the recipient’s responsibility.
+[Migration fixtures](tests/fixtures) exercise five previous exports. Interrupted erase can resume after an authenticated empty snapshot was committed. Copies already shared outside the application remain the recipient’s responsibility.
+
+[First-install verification and limitations](RC4-EVIDENCE.md)
+
+<img src="docs/rc4-scheduled.png" width="225" alt="Generic reminder on the iOS 27.3 simulator after closing the app">

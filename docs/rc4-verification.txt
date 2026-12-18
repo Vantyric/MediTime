@@ -1,0 +1,114 @@
+MediTime RC4 • selected synthetic test output, UTC+3 • 2026-12-18
+
+Prior archive • immediate vs delayed installation
+a
+2026-12-18 17:10:53.151 SpringBoard applicationsDidInstall (first installation)
+2026-12-18 17:11:33.738 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] notificationSourcesDidInstall: 99 sources, initialLoad=1
+2026-12-18 17:12:07.384 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Dropping records because local client does not exist
+2026-12-18 17:12:08.592 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Dropping records because local client does not exist
+2026-12-18 17:12:46.084 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] [com.vantyric.meditime] Application installed using default data provider
+2026-12-18 17:12:46.367 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Dropping records because local client does not exist
+2026-12-18 17:12:46.367 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Dropping records because local client does not exist
+2026-12-18 17:12:46.368 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Dropping records because local client does not exist
+First permission banner false
+b
+2026-12-18 17:11:30.831 SpringBoard applicationsDidInstall (first installation)
+2026-12-18 17:11:28.089 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] notificationSourcesDidInstall: 99 sources, initialLoad=1
+2026-12-18 17:11:31.223 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] [com.vantyric.meditime] Application installed using default data provider
+First permission banner true
+
+Build 7 • fresh simulator c
+2026-12-18 17:16:36.490 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] notificationSourcesDidInstall: 99 sources, initialLoad=1
+2026-12-18 17:16:51.603 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] [com.vantyric.meditime] Application installed using default data provider
+2026-12-18 17:18:17.055 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Persistent timer fired at ٢٠٢٦-١٢-١٨ ١٧:١٨:١٧.٠٥٥ +0300
+2026-12-18 17:20:00.017 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Persistent timer fired at ٢٠٢٦-١٢-١٨ ١٧:٢٠:٠٠.٠١٧ +0300
+First permission banner true
+Target 17:20
+Scheduled banner MEDITIME, الآن, MediTime, Check your schedule
+Test Case '-[MediQA.MediQA testScheduled]' passed (166.189 seconds).
+
+Build 7 • fresh simulator d
+2026-12-18 17:16:43.482 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] notificationSourcesDidInstall: 99 sources, initialLoad=1
+2026-12-18 17:16:51.616 Df SpringBoard [com.apple.UserNotifications:DataProviderFactory] [com.vantyric.meditime] Application installed using default data provider
+2026-12-18 17:18:17.054 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Persistent timer fired at ٢٠٢٦-١٢-١٨ ١٧:١٨:١٧.٠٥٥ +0300
+2026-12-18 17:20:00.009 Df SpringBoard [com.apple.UserNotifications:LocalNotifications] [com.vantyric.meditime] Persistent timer fired at ٢٠٢٦-١٢-١٨ ١٧:٢٠:٠٠.٠١٠ +0300
+First permission banner true
+Target 17:20
+Scheduled banner MEDITIME, الآن, MediTime, Check your schedule
+Test Case '-[MediQA.MediQA testScheduled]' passed (166.359 seconds).
+
+Sequential upgrades • iOS
+Testing 0.1.0
+Executed 1 test, with 0 failures (0 unexpected) in 41.538 (41.541) seconds
+Testing 0.2.0
+Executed 1 test, with 0 failures (0 unexpected) in 11.989 (11.997) seconds
+Testing 0.9.0
+Executed 1 test, with 0 failures (0 unexpected) in 11.659 (11.661) seconds
+Testing 0.9.1
+Executed 1 test, with 0 failures (0 unexpected) in 12.164 (12.166) seconds
+Testing 0.9.2
+Executed 1 test, with 0 failures (0 unexpected) in 12.359 (12.361) seconds
+Testing 0.9.3
+Executed 1 test, with 0 failures (0 unexpected) in 12.803 (12.806) seconds
+
+Sequential upgrades • Android
+versionName=0.1.0
+PASS retained dose and medicine
+versionName=0.2.0
+PASS retained dose and medicine
+versionName=0.9.0
+PASS retained dose and medicine
+versionName=0.9.1
+PASS retained dose and medicine
+versionName=0.9.2
+PASS retained dose and medicine
+versionName=0.9.3
+PASS retained dose and medicine
+
+Android • permissions, forced worker, locked screen and reboot
+before Fri Dec 18 17:14:55 +03 2026 55 ['RTC_WAKEUP #8: Alarm{a57f107 type 0 origWhen 1797616800000 whenElapsed 13561867 com.vantyric.meditime}']
+denied Fri Dec 18 17:15:01 +03 2026 0 []
+restored Fri Dec 18 17:15:06 +03 2026 55 ['RTC_WAKEUP #7: Alarm{f480b2f type 0 origWhen 1797616800000 whenElapsed 13561867 com.vantyric.meditime}']
+London Fri Dec 18 14:15:12 GMT 2026 38 ['RTC_WAKEUP #11: Alarm{e0f2c5 type 0 origWhen 1797627600000 whenElapsed 24361867 com.vantyric.meditime}']
+Baghdad Fri Dec 18 17:15:21 +03 2026 48 ['RTC_WAKEUP #14: Alarm{e0f2c5 type 0 origWhen 1797627600000 whenElapsed 24361867 com.vantyric.meditime}']
+before Fri Dec 18 18:15:27 +04 2026 ['RTC_WAKEUP #9: Alarm{ec4efc8 type 0 origWhen 1797616800000 whenElapsed 13561867 com.vantyric.meditime}'] Active default network: none
+Running job [FORCED]
+after Fri Dec 18 18:15:34 +04 2026 ['RTC_WAKEUP #7: Alarm{54cc0e4 type 0 origWhen 1797613200000 whenElapsed 9961867 com.vantyric.meditime}'] JOB androidx.work.systemjobscheduler:u0a148/17: 8eceec2 @androidx.work.systemjobscheduler@com.vantyric.meditime/androidx.work.impl.background.systemjob.SystemJobService
+target 17:17 1797603420
+MATCH Fri Dec 18 17:17:40 +03 2026 NotificationRecord(0x084a2df5: pkg=com.vantyric.meditime user=UserHandle{0} id=0 tag=mt-00-1797603420000 importance=4 key=0|com.vantyric.meditime|0|mt-00-1797603420000|10148: Notification(channel=default shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=AUTO_CANCEL color=0x00000000 vis=PRIVATE)) showing=true
+mIsShowing=true mWakefulness=Asleep 1
+versionCode=7 minSdk=24 targetSdk=36
+55 reboot
+
+GitHub clone • independent verification
+Checked 12 files in 15ms. No fixes applied.
+ℹ pass 64
+ℹ fail 0
+ℹ skipped 0
+PASS interrupted promotion, authenticated recovery and subsequent save
+PASS 16 MiB isolated image returned ENOSPC. Authenticated primary unchanged.
+found 0 vulnerabilities
+No issues found
+UI PASS
+PASS manual retrospective recording and adherence isolation
+PASS offline RTL, reduced-motion setting, senior controls, Arabic digits, report interval and JSON download
+PASS Monthly 2027-03-31 expiry warning true
+PASS Interval 2027-02-03 expiry warning false
+PASS JPEG selection, accessible name, profile isolation, switch back and removal
+CHECKS_OK
+java.lang.OutOfMemoryError: Metaspace
+BUILD SUCCESSFUL in 3m 22s
+** BUILD SUCCEEDED **
+
+MediQA
+Test Case '-[MediQA.MediQA testJourney]' passed (100.233 seconds).
+
+EraseQA
+Test Case '-[MediQA.MediQA testSyntheticReset]' passed (23.102 seconds).
+before Documents
+checkpoint
+data
+prev
+protect
+after Documents
+data

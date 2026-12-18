@@ -30,3 +30,10 @@ Reconcile reminders, preserve asynchronous writes, inspect legacy pending data, 
 - Clear import fields on background, handle failed authentication, and resume interrupted deletion of internal backup generations after a verified reset.
 - Add four historical MT1 samples, 100 simulated days of queue reconciliation and fault-injection tests.
 - Native evaluation build 0.9.2 (6). See [test limitations](RC3-EVIDENCE.md).
+
+## 1.0.0-rc.4 • 2026-12-18
+- Wait for the initial SpringBoard notification-source load before installing on a fresh iOS 27.3 simulator. Test first authorization and a terminated-app reminder without restarting.
+- Avoid confirming a stale test, coalesce concurrent tests and recheck late registration. Preserve test status separately from regular synchronization. Link to device settings when permission is denied.
+- Verify CSV/JSON writes before sharing. Retry cleanup of known export cache files at startup. Release browser download URLs after use.
+- Label bilingual controls for accessibility. Add RC3 MT1 coverage, native upgrade harnesses and a CocoaPods resolution snapshot.
+- Native 0.9.3 (7), evaluation only. Physical-device acceptance remains open.

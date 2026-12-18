@@ -74,7 +74,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "iOS/Android",
-    "evidence": "RC3 على iOS و0.2.0 على Android",
+    "evidence": "RC4 على iOS و0.2.0 على Android",
     "remaining": "محاكيات فقط",
     "priority": "P0",
     "decision": "PASS"
@@ -102,12 +102,12 @@
   {
     "feature": "ترحيل شامل بين الإصدارات",
     "implementation": "PASS",
-    "test": "NOT TESTED",
-    "platform": "Node",
-    "evidence": "نجح استيراد MT1 من 4 إصدارات وإعادة التشفير",
-    "remaining": "لم تكتمل ترقيات التثبيت لكل إصدار",
+    "test": "PASS",
+    "platform": "محاكيا النظامين وNode",
+    "evidence": "ستة تثبيتات متتابعة لكل نظام وخمس عينات MT1",
+    "remaining": "مسار متسلسل بعينة واحدة دون تخطّي الإصدارات أو خفض الإصدار",
     "priority": "P0",
-    "decision": "NOT TESTED"
+    "decision": "PASS"
   },
   {
     "feature": "تنبيه مبكر ومتابعة وتأجيل",
@@ -194,8 +194,8 @@
     "implementation": "PASS",
     "test": "NOT TESTED",
     "platform": "محاكي iOS وNode",
-    "evidence": "عادت شاشة البدء وبقي ملف الحالة فقط بعد المسح",
-    "remaining": "نسخ النظام والملفات الخارجية غير مفحوصة",
+    "evidence": "RC4 • مسح وإقلاع وبقاء data فقط",
+    "remaining": "لم تفحص نسخ نظام الهاتف أو المشاركة الخارجية",
     "priority": "P1",
     "decision": "NOT TESTED"
   },
@@ -364,7 +364,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "البناء 6 • تحقق توقيع V2 وتثبيت تحديث",
+    "evidence": "البناء 7 • توقيع V2 وتحديث وتحقق من بناء مستقل",
     "remaining": "لا توقيع إنتاج",
     "priority": "P0",
     "decision": "PASS"
@@ -374,7 +374,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "iOS 27.3",
-    "evidence": "البناء 6 • عادت الجرعة والتفاصيل بعد الاسترجاع والإقلاع",
+    "evidence": "البناء 7 • نسختان بنيتا من مجلدين مستقلين",
     "remaining": "محاكي فقط",
     "priority": "P0",
     "decision": "PASS"
@@ -414,7 +414,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "macOS",
-    "evidence": "OSV فحص 521 حزمة وفحص الأسرار نجح",
+    "evidence": "فحص 521 حزمة وGitleaks منقّح وnpm audit",
     "remaining": "محدود بوقت الفحص",
     "priority": "P1",
     "decision": "PASS"
@@ -434,7 +434,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "البناء 6 • من 57 إلى صفر ثم 57",
+    "evidence": "البناء 7 • 55 ثم صفر ثم 55",
     "remaining": "بعد العودة للتطبيق",
     "priority": "P0",
     "decision": "PASS"
@@ -444,7 +444,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "البناء 6 • ظهر معرّف الموعد والقفل ظاهر",
+    "evidence": "البناء 7 • ظهر المعرّف والقفل مفعّل",
     "remaining": "قفل محاكي دون كلمة سر",
     "priority": "P0",
     "decision": "PASS"
@@ -454,7 +454,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "البناء 6 • تسجيل الإشعار مع توفير الطاقة",
+    "evidence": "البناء 7 • وضع توفير الطاقة والشاشة نائمة",
     "remaining": "عينة واحدة دون قياس البطارية",
     "priority": "P0",
     "decision": "PASS"
@@ -464,7 +464,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "57 طلبًا قبل الفتح",
+    "evidence": "عودة 55 طلبًا بعد الإقلاع قبل فتح التطبيق",
     "remaining": "لم ننتظر وصول الجرعات بعد الإقلاع",
     "priority": "P0",
     "decision": "PASS"
@@ -474,8 +474,8 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "بغداد 57 ولندن 61 ثم بغداد 57",
-    "remaining": "عند العودة أو تشغيل مهمة الخلفية",
+    "evidence": "تغيّر الموعد في لندن ودبي وعاد في بغداد",
+    "remaining": "كانت القائمة قيد التحديث عند أول قراءة",
     "priority": "P0",
     "decision": "PASS"
   },
@@ -484,7 +484,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "تشغيل قسري دون شبكة بتوقيت دبي وتقديم الموعد ساعة",
+    "evidence": "نُفّذت المهمة قسريًا دون شبكة فتقدّم الموعد ساعة",
     "remaining": "لا يثبت موعد التشغيل التلقائي",
     "priority": "P0",
     "decision": "PASS"
@@ -602,12 +602,12 @@
   {
     "feature": "أول تنبيه اختبار بعد منح الإذن",
     "implementation": "PASS",
-    "test": "FAIL",
-    "platform": "iOS 27.3",
-    "evidence": "ظهر مرتين بعد إعادة التشغيل، مع رفض في التثبيت الأول",
-    "remaining": "يلزم نجاح دون إعادة تشغيل وعلى هاتف",
+    "test": "PASS",
+    "platform": "محاكيا iOS 27.3",
+    "evidence": "ظهر بعد أول إذن في محاكيين بلا إعادة تشغيل",
+    "remaining": "مشروط بانتظار تهيئة النظام قبل التثبيت. يبقى الهاتف مفتوحًا",
     "priority": "P0",
-    "decision": "FAIL"
+    "decision": "PASS"
   },
   {
     "feature": "دمج ملف MT1 قديم من iOS",
@@ -654,7 +654,7 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "Android 15",
-    "evidence": "البناء 6 • رصد معرّف الموعد بعد 55 ثانية",
+    "evidence": "البناء 7 • رُصد الإشعار بعد 40 ثانية",
     "remaining": "قفل سحب، لا ضمان للدقة",
     "priority": "P0",
     "decision": "PASS"
@@ -674,8 +674,8 @@
     "implementation": "PASS",
     "test": "PASS",
     "platform": "محاكيا iOS 27.3",
-    "evidence": "بعد الإقلاع فقط • 30 موعدًا ولافتة في كل محاكي",
-    "remaining": "شُغّل المحاكي مجددًا قبل أول فتح، راجع 61",
+    "evidence": "تسجيل 30 موعدًا لكل محاكي ولافتة 17:20",
+    "remaining": "باستخدام أداة التثبيت • لا ضمان للهاتف",
     "priority": "P0",
     "decision": "PASS"
   }

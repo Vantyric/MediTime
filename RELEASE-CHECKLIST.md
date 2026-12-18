@@ -31,3 +31,8 @@ The hosted source checks and local simulator builds do not establish physical-de
 - [x] Exercise interruption during local reset and negative authentication decisions.
 - [ ] Resolve initial iOS registration failures across clean installations and verify delivery on physical devices.
 - [ ] Verify in-place upgrades, OS backup exclusion, actual biometric cancellation, unattended renewal and signed distribution.
+
+## RC4 • HOLD for stable
+- [x] First permission and terminated-app banners on two new iOS 27.3 simulators using the installer readiness check.
+- [x] Five MT1 sources, offline Android worker, Android locked-screen observation, restart queue and simulator migration checks.
+- [ ] Signed physical iPhone and Android device tests, biometric behavior, backup exclusion and real long-idle renewal. Keep the source and signing material local until all mandatory gates and recovery are verified.

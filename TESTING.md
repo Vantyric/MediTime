@@ -32,3 +32,11 @@ Run the following native tests in separate copies of tests/apple, on isolated si
 - After StockQA, run EXPORT_TEST=1. Replace QA_FIXTURE_PASSWORD only in a disposable copy of ExportQA.swift with a random numeric fixture of at least 12 digits. Capture both distinct MediTime.mt cache files during the share sheets on the dedicated simulator. Keep these and the fixture password outside Git. With MEDITIME_FIXTURE_PASSWORD supplied locally, run `node --experimental-strip-types tests/verify-exports.mjs individual.mt household.mt`. The Swift journey alone cannot establish successful export. This checks the pre-share payloads, not the final destination.
 
 Use FRESH_SCHEDULED_TEST=1 for the clean simulator variant with onboarding and notification consent (tested on iOS 26.5).
+
+### RC4 • isolated native upgrades
+
+Supply local synthetic test builds with matching bundle identifiers and compatible signatures in ascending order. The first version must be 0.1.0. The input order exercised was 0.1.0, 0.2.0, RC1, RC2, RC3, RC4. The early previews are local historical builds, not required to compile the current app. Versioned MT1 fixtures run via npm test without any historical binary.
+
+- iOS with Ruby xcodeproj available. Run `bash tests/apple/upgrade.sh first/MediTime.app second/MediTime.app ...` with the actual paths substituted. It creates a new iOS 27.3 simulator. Keep all versions in one day of local time for the daily count. Each step asserts one taken dose and medicine identity. Later steps also inspect details.
+- Android with Python 3, adb, a new offline Android 15 ARM64 AVD named MediTimeUpgradeRC4 and no MediTime installation. Use `python3 tests/android/upgrade.py emulator-5588 preview.apk second.apk ...` with explicit emulator serial and all APK paths. The synthetic setup changes display size and density only on the test AVD. It checks the daily count and medicine text after each installation.
+- Reboot and background timing require separate testing. A forced worker run only tests its implementation. Never use a personal profile for a reset test. Use SIMULATOR_DEVICE_NAME MediTimeRC4Journey on a new dedicated simulator for MediQA followed by EraseQA.
