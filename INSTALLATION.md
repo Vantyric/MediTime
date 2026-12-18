@@ -31,7 +31,7 @@ The script comes from the tagged repository. On iOS 27.3 it waits for SpringBoar
 Use Node 24 with npm lifecycle scripts enabled, JDK 17 with ANDROID_HOME and SDK 36, Xcode 27.3, CocoaPods 1.17 and the iOS 27.3 simulator runtime. The first build requires access to dependency registries. Use a new destination name if the folder exists.
 
 ```sh
-git clone --branch v1.0.0-rc.4 https://github.com/Vantyric/MediTime.git MediTime-rc4
+git clone --branch v1.0.0-rc.4.1 https://github.com/Vantyric/MediTime.git MediTime-rc4
 cd MediTime-rc4
 npm ci
 npm test

@@ -5,7 +5,7 @@
 
 [العربية](README.ar.md) · MIT · Mohammed Hussein Kazem Kareem
 
-A local-first medication organizer for iOS and Android. **v1.0.0-rc.4 • evaluation only.** Native version 0.9.3 (7). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
+A local-first medication organizer for iOS and Android. **v1.0.0-rc.4.1 • evaluation only.** Native version 0.9.3 (7). Use synthetic data during evaluation. Do not rely on alerts for medical decisions. Follow your prescriber’s directions.
 
 <img src="docs/home.png" width="280" alt="Arabic schedule"> <img src="docs/medicines.png" width="280" alt="English inventory in dark mode">
 
@@ -59,7 +59,7 @@ Local family profiles, visits, archive, refill and fractional stock, reversible 
 [Installation](INSTALLATION.md) · [Testing](TESTING.md) · [Acceptance](FEATURE-MATRIX.md) · [0.2.0 archive](MediTime-Final-Report.md) · [Limitations](KNOWN-LIMITATIONS.md)
 
 ## Release candidate
-[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.4) · [Previous RC3 report](RC3-REPORT.ar.md) · [Evidence](RC4-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
+[RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.4.1) · [Previous RC3 report](RC3-REPORT.ar.md) · [Evidence](RC4-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
 
 <img src="docs/large-ar.png" width="255" alt="Arabic large controls"> <img src="docs/range.png" width="255" alt="Filtered report with status bars">
 

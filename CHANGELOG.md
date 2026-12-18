@@ -37,3 +37,6 @@ Reconcile reminders, preserve asynchronous writes, inspect legacy pending data, 
 - Verify CSV/JSON writes before sharing. Retry cleanup of known export cache files at startup. Release browser download URLs after use.
 - Label bilingual controls for accessibility. Add RC3 MT1 coverage, native upgrade harnesses and a CocoaPods resolution snapshot.
 - Native 0.9.3 (7), evaluation only. Physical-device acceptance remains open.
+
+## 1.0.0-rc.4.1 • verification revision
+The release keeps the exact RC4 build 7 files, names and digests. Updated the CI scanner to the locally verified Gitleaks 8.30.1. Version 8.24.3 flagged the two CocoaPods spec hashes at lines 2280 and 2310. The exception matches only those exact values in native/Podfile.lock. No application, dependency or signing changes.
