@@ -1,4 +1,6 @@
-# 1.0 decision • HOLD
+# Project closed at v1.0.0-rc.4.1 • production approval withheld
+
+The owner closed development on 18 December 2026. Historical pending checks remain documented limitations. The decision to retain local builds pending hardware validation was superseded by the owner’s closure decision.
 
 - [x] Preserve baseline and document migration risks.
 - [x] Build standalone arm64 Android evaluation package and iOS simulator app.

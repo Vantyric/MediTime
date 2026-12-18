@@ -40,3 +40,6 @@ Reconcile reminders, preserve asynchronous writes, inspect legacy pending data, 
 
 ## 1.0.0-rc.4.1 • verification revision
 The release keeps the exact RC4 build 7 files, names and digests. Updated the CI scanner to the locally verified Gitleaks 8.30.1. Version 8.24.3 flagged the two CocoaPods spec hashes at lines 2280 and 2310. The exception matches only those exact values in native/Podfile.lock. No application, dependency or signing changes.
+
+## Project closure • 2026-12-18
+The owner selected v1.0.0-rc.4.1 as the final evaluation release. The existing tag, application version and test binaries are unchanged. No medical, physical-device or production approval is implied. Earlier Arabic reports are archived for [0.1.0](docs/history/preview-0.1.0-ar.pdf) and [0.2.0](docs/history/preview-0.2.0-ar.pdf).

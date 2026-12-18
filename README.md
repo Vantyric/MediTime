@@ -1,4 +1,9 @@
 # MediTime · دوائي
+
+**Final project release · [v1.0.0-rc.4.1](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.4.1)** · Development closed 18 December 2026. The verified RC4 build 7 is retained unchanged. This is an evaluation project with no medical or production certification. Physical phones, real biometric prompts, long unattended delivery, system backups and production signing remain unverified.
+
+[Android ARM64 test APK](https://github.com/Vantyric/MediTime/releases/download/v1.0.0-rc.4.1/MediTime-1.0.0-rc.4-arm64.apk) · [Apple Silicon simulator ZIP](https://github.com/Vantyric/MediTime/releases/download/v1.0.0-rc.4.1/MediTime-1.0.0-rc.4-iOS-Simulator.zip) · [Installation and checksums](INSTALLATION.md) · [Limitations](KNOWN-LIMITATIONS.md)
+
 <img src="assets/icon.png" width="72" alt="MediTime clock">
 
 ![Checks](https://github.com/Vantyric/MediTime/actions/workflows/check.yml/badge.svg)
@@ -58,7 +63,7 @@ Local family profiles, visits, archive, refill and fractional stock, reversible 
 
 [Installation](INSTALLATION.md) · [Testing](TESTING.md) · [Acceptance](FEATURE-MATRIX.md) · [0.2.0 archive](MediTime-Final-Report.md) · [Limitations](KNOWN-LIMITATIONS.md)
 
-## Release candidate
+## Verified build
 [RC downloads](https://github.com/Vantyric/MediTime/releases/tag/v1.0.0-rc.4.1) · [Previous RC3 report](RC3-REPORT.ar.md) · [Evidence](RC4-EVIDENCE.md) · [Acceptance](FEATURE-MATRIX.md)
 
 <img src="docs/large-ar.png" width="255" alt="Arabic large controls"> <img src="docs/range.png" width="255" alt="Filtered report with status bars">
