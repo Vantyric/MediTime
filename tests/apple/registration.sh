@@ -14,8 +14,7 @@ echo "Evidence directory $out"
 cp "$(dirname "$0")"/*.swift "$(dirname "$0")/runner.rb" "$out/"
 device=$(xcrun simctl create "MediTime-$mode-$$" com.apple.CoreSimulator.SimDeviceType.iPhone-17 com.apple.CoreSimulator.SimRuntime.iOS-27-3)
 trap 'xcrun simctl shutdown "$device" || true' EXIT
-xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" "$app"
+bash "$(dirname "$0")/install-simulator.sh" "$device" "$app"
 cd "$out"
 if ! ruby -rxcodeproj -e "" 2>/dev/null && command -v brew >/dev/null; then
   export GEM_PATH="$(brew --prefix cocoapods)/libexec:$(gem env gempath)"
@@ -28,7 +27,8 @@ run_case() {
   return "$code"
 }
 clean=0
-if [[ "$mode" == control ]]; then run_case clean || clean=$?; fi
+if [[ "$mode" == scheduled ]]; then run_case clean; exit 0; fi
+run_case clean || clean=$?
 xcrun simctl shutdown "$device"
 xcrun simctl bootstatus "$device" -b
 run_case restart

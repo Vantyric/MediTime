@@ -29,7 +29,7 @@ jobs:
         run: |
           set -eo pipefail
           xcrun simctl bootstatus "$DEVICE" -b
-          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/MediTime.app"
+          bash tests/apple/install-simulator.sh "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/MediTime.app"
           for mode in light dark; do
             xcrun simctl ui "$DEVICE" appearance "$mode"
             result=$(xcrun simctl launch --terminate-running-process "$DEVICE" com.vantyric.meditime)
@@ -49,7 +49,7 @@ jobs:
         run: |
           set -eo pipefail
           xcrun simctl uninstall "$DEVICE" com.vantyric.meditime
-          xcrun simctl install "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/MediTime.app"
+          bash tests/apple/install-simulator.sh "$DEVICE" "$RUNNER_TEMP/build/Build/Products/Release-iphonesimulator/MediTime.app"
           cd tests/apple
           gem install xcodeproj -v 1.28.1 --no-document --user-install
           ruby runner.rb

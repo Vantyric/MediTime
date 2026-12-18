@@ -116,7 +116,8 @@ export async function status() {
 }
 let testing: Promise<"denied" | "registered"> | undefined;
 export function testAlert() {
-  return testing ??= runTest().finally(() => { testing = undefined; });
+  testing ??= runTest().finally(() => { testing = undefined; });
+  return testing;
 }
 async function runTest(): Promise<"denied" | "registered"> {
   await N.setNotificationChannelAsync("default", {
